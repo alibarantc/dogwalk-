@@ -1,37 +1,495 @@
-# 🐾 PawWalk
+# 🐾 PawWalk · Köpek gezdirme pazaryeri
 
-PawWalk, köpek sahiplerini yakınlarındaki onaylı gezdiricilerle buluşturmayı hedefleyen bir mobil pazaryeri. Köpek sahibi yarın sabah için belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait olan gezdiricilere talep gönderebilir.
+PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Proje durumu — Tasarım aşaması.** Bu depo ürün kararlarını ve teknik taslakları içeriyor. Henüz çalıştırılabilir uygulama yok. İlk geliştirme adımları [yol haritasında](docs/ROADMAP.md).
+> **Durum — Tasarım aşaması.** Depoda ürün gereksinimleri, mimari kararlar ve geliştirme planı bulunuyor. Mobil uygulama, API, yönetim paneli ve ödeme entegrasyonu henüz geliştirilmedi. Aşağıdaki akışlar ilk sürümün hedeflerini anlatır.
 
-## Bir yürüyüş nasıl işleyecek?
+[İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
-1. **Köpek sahibi** köpeğini, buluşma bölgesini ve süreyi seçer. Planlı rezervasyonda gezdiriciyi ve saati de belirler.
-2. **Gezdirici** yaklaşık konumu, bakım notlarını ve kazanacağı tutarı görür. Talebi kabul edip eşleşme kesinleşince teslim adresine erişir.
-3. **Yürüyüş sırasında** köpek sahibi rotayı canlı izler. Gezdirici fotoğraf ve aktivite paylaşabilir. İki taraf uygulamadan mesajlaşabilir.
-4. **Teslimden sonra** yürüyüş özeti açılır. Taraflar birbirini değerlendirir. Ödeme süreci ve gezdiricinin hakedişi ayrı izlenir.
+## İçindekiler
 
-## İlk sürüm
+| Ürün | Teknik tasarım | Teslim ve operasyon |
+| --- | --- | --- |
+| [01 · Kapsam ve iş modeli](#kapsam) | [06 · Sistem mimarisi](#mimari) | [11 · Yönetim paneli](#yonetim) |
+| [02 · Roller ve ekranlar](#roller) | [07 · Veri modeli](#veri) | [12 · İlk geliştirme adımı](#baslangic) |
+| [03 · Eşleştirme](#eslesme) | [08 · REST sözleşmesi](#api) | [13 · Test senaryoları](#test) |
+| [04 · Rezervasyon yaşam döngüsü](#durum) | [09 · Canlı takip ve sohbet](#canli) | [14 · Yol haritası](#plan) |
+| [05 · Ödeme ve hakediş](#odeme) | [10 · Gizlilik ve erişim](#gizlilik) | [15 · Pilot ve açık kararlar](#kararlar) |
 
-| Bileşen | Karar |
+<a id="kapsam"></a>
+
+## 01 · Kapsam ve iş modeli
+
+İlk sürümün hedefi, bir köpeğin yürüyüş talebinden sahibine geri teslimine kadar tüm süreci iki tarafın da takip edebilmesidir. Bir hesap birden fazla köpek kaydedebilir. İlk sürümde her rezervasyon bir köpek ve bir gezdiriciyi kapsar.
+
+| Konu | Gelişmiş MVP | Sonraki sürümler |
+| --- | --- | --- |
+| Hizmet | Tek seferlik planlı ve anlık yürüyüş | Tekrarlanan haftalık programlar, birden fazla köpek |
+| Güven | Başvuru inceleme, profil onayı, yürüyüş sonrası yorum | Rozetler ve deneyim seviyeleri |
+| Takip | GPS, süre, fotoğraf, aktivite, sohbet ve SOS | Geçmiş yürüyüşlerden eğilimler |
+| Gelir | Tamamlanan yürüyüş başına komisyon | Premium üyelik ve açıkça etiketlenmiş ücretli öne çıkarma |
+| Operasyon | Web panelinden başvuru, itiraz ve ödeme takibi | Pilot verileriyle belirlenecek otomasyonlar |
+
+### Örnek bir yürüyüş
+
+Deniz, köpeği Zeytin için yarın saat 09.00'da 45 dakikalık bir yürüyüş planlar. Zeytin'in yüksek sesten ürktüğünü profiline ekler. Bölgesinde hizmet veren Ece'nin takvimini ve ücretini inceleyip teklif ister.
+
+Ece, talepte yaklaşık bölgeyi, süreyi, yürüyüşle ilgili notları ve tahmini kazancını görür. Kabul ve ödeme kontrolü tamamlanınca teslim adresi açılır. Ece, Zeytin'i teslim aldığında yürüyüşü başlatır. Deniz, rotayı ve su molasını uygulamadan izler. Geri teslimden sonra konum paylaşımı durur, yürüyüş özeti açılır ve ödeme durumu ayrıca gösterilir.
+
+Aynı gün acil ihtiyaç doğarsa Deniz **Hemen Gezdir** seçeneğini kullanabilir. Bu akışta tek bir profilden yanıt beklemek yerine aynı koşulları kabul edebilecek yakın gezdiricilere davet gider.
+
+<a id="roller"></a>
+
+## 02 · Roller ve ekranlar
+
+Mobil uygulama iOS ve Android'de tek hesapla çalışacak. Mod değişimi, kullanıcının hangi ekranları gördüğünü belirler. Her işlem için sunucu ayrıca yetki ve kayıt ilişkisini denetler.
+
+| Rol | Ana ekran | Yapabildiği işlemler | Sınır |
+| --- | --- | --- | --- |
+| Köpek sahibi | Köpeklerim, Planla, Hemen Gezdir | Profil oluşturma, fiyat onayı, takip, değerlendirme | Yalnız kendi köpekleri adına talep açar |
+| Gezdirici | Müsaitlik, Talepler, Kazançlar | Bölge, takvim ve ücret yönetimi, davet yanıtı, aktivite paylaşımı | Onaysız profil aramada görünmez |
+| Yönetici | Başvurular, SOS, İtirazlar, Ödemeler | Başvuru kararı, olay takibi, ödeme incelemesi | Yetkisi ayrı atanır ve kritik işlemleri kaydedilir |
+
+### Köpek profili
+
+- **Temel bilgiler** — Ad, fotoğraf, yaş veya doğum tarihi, cins ve kilo.
+- **Yürüyüş tercihleri** — Enerji seviyesi, tasma alışkanlığı, diğer hayvanlarla iletişim ve kaçınılacak durumlar.
+- **Bakım bilgileri** — Yürüyüşü etkileyen sağlık notları, özel ihtiyaçlar ve acil durumda aranacak kişi veya veteriner.
+- **Paylaşım sınırı** — Aday kabul kararında gerekli bilgileri görür. Özel iletişim bilgileri genel profil listesine girmez.
+
+### Gezdirici başvurusu
+
+1. Kullanıcı gezdirici modunda deneyimini, hizmet alanını, saatlik ücretini ve haftalık takvimini tanımlar.
+2. Başvuru incelemeye gönderilir. Gerekli belge türleri pilot öncesinde kesinleştirilecek.
+3. Yönetici gerekçeli onay veya ret verir. Ret alan kullanıcı eksik bilgileri düzelterek tekrar başvurabilir.
+4. Onaylı profil, arama için değerlendirilebilir. Ücretli iş kabulünde ödeme kaydının hazır olması ayrıca kontrol edilir.
+5. Profil askıya alınırsa yeni davetler durur. Devam eden rezervasyonlar operasyon ekibinin incelemesine açılır.
+
+[Ekranlar ve alternatif durumlar →](docs/UI-UX.md)
+
+<a id="eslesme"></a>
+
+## 03 · Eşleştirme
+
+| Adım | Planlı yürüyüş | Hemen Gezdir |
+| --- | --- | --- |
+| Sahip seçimi | Tarih, saat, süre ve gezdirici | Buluşma bölgesi ve süre |
+| Adaylar | Seçilen zaman aralığında uygun profiller | Şu anda çevrimiçi ve uygun profiller |
+| Fiyat | Seçilen profilin teklifi | Sahibin onayladığı ortak teklif |
+| Yanıt | Seçilen kişi kabul eder veya reddeder | İlk geçerli kabul atamayı kazanır |
+| Ret | Talep kapanır, başka profil seçilebilir | Yalnız ilgili davet kapanır |
+| Süre sonu | Yeni saat veya profil önerilir | Tekrar arama veya planlama sunulur |
+
+### Uygunluk nasıl hesaplanacak?
+
+1. Aktif ve onaylı gezdiriciler seçilir. Askıdaki profiller ile sahibin kendi gezdirici profili elenir.
+2. Buluşma noktasının her gezdiricinin hizmet yarıçapında olup olmadığı kontrol edilir. Adaylara yaklaşık bölge gösterilir.
+3. Talebin **tamamı** müsaitlik aralığına sığmalıdır. Örneğin 10.00'da işi biten bir gezdirici, 09.30'da başlayan 45 dakikalık talep için uygun değildir.
+4. Aynı köpek veya gezdirici için çakışan kabul edilmiş işler elenir. Anlık taleplerde çevrimiçi olma şartı da aranır.
+5. Sonuçlar gösterildikten sonra takvim değişebilir. Bu nedenle kabul sırasında aynı kontroller yeniden çalıştırılır.
+
+**Önerilen sıralama** önce uygunluk filtresi, ardından mesafe, değerlendirme sayısı ve puandır. Yeni profillerin görünürlüğü ve ölçütlerin ağırlıkları pilot verileriyle değerlendirilecek.
+
+### İki gezdirici aynı anda kabul ederse
+
+Sunucu rezervasyonu bir veritabanı işlemi içinde kilitler. Talep hâlâ açıksa daveti, ödeme koşulunu ve takvimi doğrular. Atamayı kaydeder ve diğer davetleri kapatır. İkinci istek güncel durumu görür ve `409 Conflict` alır. Kaybeden adayın ekranından talep kaldırılır. Aynı rezervasyon için ikinci tahsilat başlatılmaz.
+
+<a id="durum"></a>
+
+## 04 · Rezervasyon yaşam döngüsü
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Accepted : Kabul ve ödeme kontrolü
+    Pending --> Rejected : Planlı talep reddi
+    Pending --> Expired : Yanıt süresi doldu
+    Pending --> Cancelled : Sahip vazgeçti
+    Accepted --> Cancelled : Başlamadan iptal
+    Accepted --> InProgress : Köpek teslim alındı
+    InProgress --> Completed : Köpek geri verildi
+```
+
+| Durum | Kullanıcıya gösterilen bilgi | Sunucunun sorumluluğu |
+| --- | --- | --- |
+| `Pending` | Yanıt bekleniyor | Teklifi sakla, davetleri ve süre sonunu izle |
+| `Accepted` | Gezdirici ve buluşma bilgileri | Takvimi ayır, adres erişimini sınırla |
+| `InProgress` | Geçen süre, son konum ve aktiviteler | Başlangıç zamanını kaydet, canlı olayları kabul et |
+| `Completed` | Özet, değerlendirme ve ödeme durumu | Takibi kapat, hakedişi hesapla |
+| `Rejected` | Alternatif gezdiriciler | Planlı daveti kapat |
+| `Expired` | Yeniden arama seçenekleri | Geç gelen kabulleri reddet |
+| `Cancelled` | İptal gerekçesi ve varsa iade durumu | Takvimi serbest bırak, ödeme işlemini izle |
+
+**İstisnalar**
+
+- Gezdirici gecikirse taraflar sohbetten iletişim kurabilir. Teslim gerçekleşmeden yürüyüş başlamaz.
+- Planlanan süre dolduğunda köpek henüz teslim edilmediyse sayaç uyarı verir. Sistem yürüyüşü otomatik tamamlamaz.
+- Devam eden yürüyüşte sorun çıkarsa ayrı bir olay kaydı açılır. SOS, takibi durdurmaz.
+- Tamamlanan yürüyüşe itiraz edilebilir. Yürüyüş geçmişi korunur, ilgili hakediş incelemeye alınır.
+- Her taraf tamamlanan bir yürüyüş için karşı tarafa bir kez 1–5 puan verebilir. İptal edilmiş işler puanlamaya kapalıdır.
+
+[İş kurallarının kısa başvuru belgesi →](docs/FEATURES.md)
+
+<a id="odeme"></a>
+
+## 05 · Ödeme ve hakediş
+
+Türkiye pilotu için hedef entegrasyon **iyzico Pazaryeri**. Tahsilat zamanı, provizyon, iade ve aktarım koşulları sağlayıcıyla doğrulanacak. Buradaki hesaplar ürün tasarımını örnekler.
+
+### Tekliften ödemeye
+
+1. Sunucu köpek, süre, bölge ve talep türüne bağlı bir teklif oluşturur. Sahip toplam tutarı ve iptal koşullarını görür.
+2. Onaylanan ücret, para birimi ve komisyon oranı rezervasyona kaydedilir. Gezdiricinin sonraki fiyat değişikliği eski teklifi etkilemez.
+3. Ödeme kontrolü tamamlanmadan kesin eşleşme gösterilmez. Sağlayıcı yanıtı gecikirse işlem beklemede kalır.
+4. Geri teslimle hakediş hesaplanır. Açık itiraz varsa dağıtım incelemeye alınır.
+5. Sağlayıcı sonucu doğrulanınca gezdiricinin kazanç ekranı güncellenir. Kazanılan, bekleyen ve ödenen tutarlar ayrı gösterilir.
+
+### 45 dakikalık örnek hesap
+
+Saatlik ücretin süreyle orantılı olduğu ve ek kesinti bulunmadığı varsayılmıştır. **%15 örnek orandır.** Pilot komisyonu henüz seçilmedi.
+
+| Kalem | Hesap | Tutar |
+| --- | --- | ---: |
+| Saatlik ücret | Profil fiyatı | 400 TL |
+| Sahibin ödeyeceği tutar | 400 × 45 / 60 | 300 TL |
+| Platform komisyonu | 300 × %15 | 45 TL |
+| Gezdirici payı | 300 − 45 | 255 TL |
+
+Tutarlar kuruş cinsinden tam sayı olarak saklanır. Örnekte 30.000 kuruş, 4.500 kuruş komisyon ve 25.500 kuruş gezdirici payına ayrılır.
+
+### İptal ve ödeme hataları
+
+| Olay | Beklenen davranış |
 | --- | --- |
-| Mobil | React Native ile iOS ve Android için tek uygulama. Sahip ve gezdirici modları arasında geçiş |
-| Sunucu | Node.js üzerinde REST API ve canlı konum ile sohbet için WebSocket |
-| Veri | PostgreSQL ve yakınlık sorguları için önerilen PostGIS eklentisi |
-| Operasyon | Başvuru, itiraz, SOS ve ödeme takibi için ayrı web yönetim paneli |
-| Gelir | Türkiye'de iyzico Pazaryeri üzerinden tamamlanan yürüyüşlerden komisyon |
+| Davet reddedildi veya süresi doldu | Ödeme aşamasına göre provizyon kaldırma veya iade sürecini izle |
+| Sahip kabulden sonra iptal etmek istiyor | Onaydan önce tahmini iade ve kesintiyi göster |
+| Gezdirici iptal etti | Sahibe yeniden arama sun, yeni rezervasyon için ayrıca onay al |
+| Sağlayıcı yanıtı gelmedi | Mevcut referansı sorgula, sonucu bilmeden yeniden çekim yapma |
+| Aynı bildirim tekrar geldi | Benzersiz olay kimliğiyle önceki sonucu kullan |
+| İade başarısız oldu | Operasyon kaydı aç, sahibin ekranında iade bekliyor göster |
 
-Gelişmiş MVP'ye doğrulama, harita, rezervasyon, canlı GPS, sohbet, bildirim, ödeme, değerlendirme ve acil veteriner desteği dahil. Premium üyelik ve ücretli profil öne çıkarma sonraki sürümlerde ele alınacak.
+[Ödeme ve hakediş tasarımı →](docs/PAYMENTS.md)
 
-## Dokümantasyon
+<a id="mimari"></a>
 
-| Ürün ve operasyon | Yazılım ve geliştirme |
+## 06 · Sistem mimarisi
+
+**Kararlaştırılan temel** React Native, Node.js ve PostgreSQL. İlk sürüm için tek Node.js servisi, coğrafi sorgularda PostGIS ve canlı iletişimde WebSocket öneriliyor. Bu yapı, rezervasyon ile takvim değişikliklerinin aynı veritabanı işlemi içinde yapılmasına imkân verir.
+
+```mermaid
+flowchart TD
+    M["React Native · iOS ve Android"] -->|REST ve WebSocket| A["Node.js API"]
+    W["Web yönetim paneli"] -->|REST| A
+    A --> D["PostgreSQL ve PostGIS"]
+    A --> F["Özel dosya deposu"]
+    A --> P["iyzico Pazaryeri"]
+    P -->|Ödeme bildirimi| A
+    D --> J["Arka plan işleri"]
+    J --> N["Mobil bildirimler"]
+```
+
+### Modül sınırları
+
+| Modül | Sorumluluk | Kritik kural |
+| --- | --- | --- |
+| Kimlik | Kayıt, oturum yenileme, roller | Mobil istemci yönetici yetkisi veremez |
+| Profil | Köpekler, başvurular, belge erişimi | Arama yanıtı özel belge içermez |
+| Arama | Mesafe, müsaitlik ve fiyat teklifi | Teklif sahibine ve seçilen koşullara bağlıdır |
+| Rezervasyon | Davetler, süre sonu ve geçişler | Bir talebe en fazla bir gezdirici atanır |
+| Takip | Konum, aktivite, fotoğraf ve sohbet | Her olayda katılımcı ve durum kontrolü yapılır |
+| Finans | Ödeme, iade, komisyon, hakediş | Aynı işlem iki kez muhasebeleştirilmez |
+| Operasyon | SOS, itiraz, başvuru ve denetim | Kararı veren kişi ve gerekçe kaydedilir |
+
+**Arka plan işleri** yanıt süresi dolan davetleri kapatır, bekleyen bildirimleri yollar ve sonucu belirsiz ödeme işlemlerini sorgular. Önerilen tasarımda rezervasyon değişikliği ve bildirim işi birlikte kaydedilir. Ağ çağrıları veritabanı kilidi bırakıldıktan sonra yapılır. Bildirim ulaşmasa bile kullanıcı uygulamayı açtığında güncel durumu API'den alır.
+
+[Mimari ve modül yerleşimi →](docs/ARCHITECTURE.md)
+
+<a id="veri"></a>
+
+## 07 · Veri modeli
+
+Aşağıdaki diyagram temel ilişkileri gösterir. Alan adları ve tablolar öneridir. Henüz migration dosyası bulunmuyor.
+
+```mermaid
+erDiagram
+    USERS ||--o{ DOGS : owns
+    USERS ||--o| WALKERS : applies
+    WALKERS ||--o{ AVAILABILITIES : defines
+    DOGS ||--o{ BOOKINGS : joins
+    WALKERS o|--o{ BOOKINGS : accepts
+    BOOKINGS ||--o{ INVITATIONS : creates
+    WALKERS ||--o{ INVITATIONS : receives
+    BOOKINGS ||--o{ EVENTS : records
+    BOOKINGS ||--o{ MESSAGES : contains
+    BOOKINGS ||--o{ REVIEWS : receives
+    BOOKINGS ||--o{ PAYMENTS : tracks
+    BOOKINGS ||--o{ CASES : opens
+    WALKERS ||--o{ PAYOUTS : earns
+    PAYOUTS ||--o{ PAYOUT_ITEMS : groups
+    BOOKINGS ||--o{ PAYOUT_ITEMS : contributes
+```
+
+| Tablo grubu | Önemli alanlar | Veri bütünlüğü |
+| --- | --- | --- |
+| `users`, `user_roles` | Hesap, rol, etkinlik durumu | Aynı hesap ve rol çifti tekil |
+| `dogs`, `walkers` | Sahip, bakım notları, ücret, merkez, yarıçap, onay | Hesap başına en fazla bir gezdirici profili |
+| `availabilities` | Gün, başlangıç, bitiş, saat dilimi | Başlangıç ve bitiş sırası denetlenir |
+| `bookings` | Köpek, sahip, tür, atanan kişi, zaman aralığı, ücret | Atama öncesi gezdirici alanı boş olabilir |
+| `invitations` | Rezervasyon, aday, yanıt, son geçerlilik zamanı | Rezervasyon ve aday çifti tekil |
+| `events`, `messages` | Olay kimliği, sıra, gönderen, zaman | Tekrar gönderilen olay ikinci kez yazılmaz |
+| `reviews`, `cases` | Yazar, puan, olay türü, sorumlu, çözüm | Rezervasyon ve değerlendirme yazarı çifti tekil |
+| `payments`, `payouts`, `payout_items` | Dış referans, tutar, dönem, durum | Her hakediş kalemi ilgili rezervasyona kadar izlenebilir |
+
+### Üç önemli veri kuralı
+
+- **Konum** — Önerilen PostGIS tasarımında hizmet merkezi `geography(Point,4326)` olarak tutulur. `ST_DWithin` sorgusunda kilometre cinsinden hizmet yarıçapı metreye çevrilir. GiST indeksi konumsal aramayı destekler.
+- **Zaman** — Gerçekleşen işler ve planlanan başlangıçlar `timestamptz` olarak saklanır. Haftalık müsaitlik yerel saat dilimiyle yorumlanır. Zaman aralıklarında başlangıç dahil, bitiş hariç tutulur.
+- **Çakışma** — Kabul edilmiş ve devam eden işler için köpek ve gezdirici bazında ayrı PostgreSQL dışlama kısıtları önerilir. Geciken aktif teslim, planlanan bitiş geçmiş olsa bile yeni yürüyüşün başlamasını engeller.
+
+[Ayrıntılı veri modeli →](docs/DATABASE.md)
+
+<a id="api"></a>
+
+## 08 · REST sözleşmesi
+
+Önerilen ortak yol `/api/v1`. Aşağıdaki uç noktalar taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
+
+| Yöntem | Yol | İşlem |
+| --- | --- | --- |
+| POST | `/auth/register`, `/auth/login`, `/auth/refresh` | Hesap oluştur, oturum aç veya yenile |
+| GET / POST | `/dogs` | Köpekleri listele veya yeni profil ekle |
+| POST | `/walkers/applications` | Gezdirici başvurusu yap |
+| PUT | `/walkers/me/availability` | Takvimi güncelle |
+| PATCH | `/admin/applications/{id}` | Başvuruya gerekçeli karar ver |
+| GET | `/walkers/nearby` | Konum, başlangıç ve süreye göre ara |
+| POST | `/quotes` | Geçerlilik süresi olan teklif al |
+| POST | `/bookings` | Teklifi onaylayarak talep oluştur |
+| GET | `/bookings/{id}` | Rol ve duruma göre özeti getir |
+| POST | `/bookings/{id}/accept`, `/bookings/{id}/reject` | Daveti yanıtla |
+| POST | `/bookings/{id}/cancel` | İptal gerekçesini kaydet |
+| POST | `/bookings/{id}/start`, `/bookings/{id}/complete` | Teslim alma ve teslim etme |
+| GET / POST | `/bookings/{id}/events` | Geçmişi oku veya aktivite ekle |
+| POST | `/bookings/{id}/cases`, `/bookings/{id}/reviews` | Olay bildir veya değerlendirme yap |
+| GET | `/walkers/me/earnings` | Kazanç ve aktarım durumlarını listele |
+| POST | `/payments/iyzico/webhook` | Ödeme bildirimini doğrula ve işle |
+
+### Örnek istek ve yanıt
+
+Sahip önceden aldığı teklifi onayladığında uygulama `POST /api/v1/bookings` çağrısı yapar. İstemci aynı işlemin tekrarlarında aynı `Idempotency-Key` başlığını gönderir. Örnekteki kimlikler temsilidir.
+
+```json
+{
+  "mode": "instant",
+  "dogId": "dog_12",
+  "quoteId": "quote_84"
+}
+```
+
+Önerilen başarılı yanıt · `201 Created`
+
+```json
+{
+  "id": "booking_27",
+  "status": "Pending",
+  "mode": "instant",
+  "walkerId": null,
+  "price": {
+    "amountMinor": 30000,
+    "currency": "TRY"
+  }
+}
+```
+
+Planlı rezervasyonda `mode` değeri `scheduled` olur. Teklif seçilen gezdiriciyi ve zaman aralığını da içerir. Sunucu teklifin bu kullanıcıya ve köpeğe ait olduğunu doğrular.
+
+| Yanıt | Örnek neden | İstemci davranışı |
+| --- | --- | --- |
+| `401` | Oturum süresi doldu | Oturumu yenile veya giriş ekranına yönlendir |
+| `403` | Başkasının rezervasyonuna erişim | Özel içeriği gösterme |
+| `409` | Davet kapandı veya saat doldu | Güncel durumu al ve alternatif sun |
+| `422` | Geçersiz süre veya eksik alan | Hatalı alanı işaretle |
+
+Bağlantı yanıt gelmeden kesilirse aynı anahtar ve içerikle yeniden deneme önceki sonucu döndürmelidir. Farklı içerikle aynı anahtarın kullanımı reddedilmelidir.
+
+[API sözleşmesi →](docs/API.md)
+
+<a id="canli"></a>
+
+## 09 · Canlı takip ve sohbet
+
+Gezdirici köpeği teslim aldığında yürüyüşü başlatır. Mobil istemci gerekli konum iznini kontrol eder. Sahip haritada rotayı, **son ölçüm zamanını** ve geçen süreyi görür.
+
+| WebSocket olayı | Yön | Kullanım |
+| --- | --- | --- |
+| `booking.subscribe` | İstemci → sunucu | Rezervasyon kanalına yetkili katılım |
+| `walk.location` | Gezdirici → sunucu → sahip | Ölçüm zamanı ve koordinat |
+| `chat.message` | Katılımcı → sunucu → diğer katılımcı | Rezervasyona bağlı sohbet |
+| `booking.updated` | Sunucu → katılımcılar | Kabul, iptal, başlangıç ve teslim değişiklikleri |
+
+### Bağlantı koptuğunda
+
+1. Sahip en son 42 numaralı olayı gördüyse haritada o ölçümün zamanı kalır. Eski konum güncelmiş gibi gösterilmez.
+2. Bağlantı geri geldiğinde istemci yeniden yetkilendirilir ve `GET /api/v1/bookings/booking_27/events?after=42` ile eksikleri ister.
+3. Canlı akış ile geçmişte ortak bulunan olaylar kimliklerine göre birleştirilir. Rota ölçüm zamanı dikkate alınarak çizilir.
+4. Rezervasyon tamamlanmışsa istemci özet ekranını açar. Yeni GPS yayını başlatmaz.
+
+Gezdirici su, tuvalet, oyun, not ve fotoğraf ekleyebilir. Bunlar zaman çizelgesinde gösterilir. GPS örnekleme sıklığı, pil tüketimi ve arka plan davranışı gerçek cihaz testlerinde belirlenecek.
+
+<a id="gizlilik"></a>
+
+## 10 · Gizlilik ve erişim
+
+| Veri | Davet aşaması | Kabul ve yürüyüş | Teslim veya iptal sonrası |
+| --- | --- | --- | --- |
+| Buluşma yeri | Adaya yaklaşık bölge | Atanan gezdiriciye kesin adres | Gezdiricinin adres erişimi kapanır |
+| Canlı GPS | Kapalı | Yalnız yürüyüş başladıktan sonra açık | Yayın durur |
+| Bakım bilgileri | Karar için gerekli özet | Atanan kişiye yürüyüş notları | Yeni erişim sınırlandırılır |
+| Belgeler | Yalnız başvuran ve yetkili inceleyici | Diğer kullanıcılara kapalı | Saklama politikasına göre işlem yapılır |
+
+- Özel dosyalar için süreli erişim önerilir. Herkese açık profil yanıtlarına kimlik belgesi bağlantısı eklenmez.
+- Mobil bildirimler açık adres, sağlık notu ve belge içeriği taşımaz. Sohbet için telefon numarası paylaşımı gerekmez.
+- Kullanıcı arayüzünde bir düğmenin gizlenmesi yeterli değildir. API ve WebSocket ilgili kayıt için yetkiyi ayrı ayrı denetler.
+- Testler sentetik hesaplar ve örnek konumlarla yürütülür. Ham kart bilgileri, erişim anahtarları ve özel belgeler depoya veya uygulama günlüklerine yazılmaz.
+
+[Gizlilik kontrolleri ve kabul testleri →](docs/SECURITY.md)
+
+<a id="yonetim"></a>
+
+## 11 · Yönetim paneli ve acil durumlar
+
+Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak planlandı. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
+
+| İş kuyruğu | İncelenen bilgi | Beklenen sonuç |
+| --- | --- | --- |
+| Gezdirici başvurusu | Profil, hizmet alanı, gerekli belgeler | Gerekçeli onay veya düzeltme talebi |
+| SOS | Rezervasyon, bildiren kişi, son bilinen konum ve zamanı | Sorumlu atama, iletişim kaydı ve sonuç |
+| İtiraz | İlgili teslim zamanları, aktivite ve ödeme geçmişi | Karar, taraflara bildirim ve varsa iade takibi |
+| Ödeme sorunu | Sağlayıcı referansı ve son doğrulanmış durum | İşlem sonucunu doğrulama veya takip kaydı |
+
+### SOS akışı
+
+1. Aktif yürüyüş ekranından her iki taraf da SOS kaydı açabilir. Ekranda kayıtlı acil kişi ve yakın veteriner seçenekleri yer alır.
+2. Konum izni yoksa kullanıcı elle bölge seçebilir. Konum eskiyse ölçüm zamanı açıkça gösterilir.
+3. Sunucu kaydı doğruladığında uygulama kayıt numarasını gösterir. Operasyon görevlisinin kaydı üstlenmesi ayrı bir durumdur.
+4. Bağlantı yoksa kullanıcıya bildirimin iletilmediği belirtilir. Yeniden deneme ve acil kişiyi arama seçenekleri sunulur.
+
+<a id="baslangic"></a>
+
+## 12 · Geliştirmeye başlangıç
+
+### Bugün depoda ne var?
+
+| Yol | İçerik |
 | --- | --- |
-| [Özellikler ve rezervasyon kuralları](docs/FEATURES.md) | [Sistem mimarisi](docs/ARCHITECTURE.md) |
-| [Ekranlar ve kullanıcı akışları](docs/UI-UX.md) | [Veritabanı ve ilişki diyagramı](docs/DATABASE.md) |
-| [Ödeme ve hakediş](docs/PAYMENTS.md) | [REST ve WebSocket taslağı](docs/API.md) |
-| [Güvenlik ve gizlilik](docs/SECURITY.md) | [Geliştirme kuralları](AGENTS.md) |
+| [README.md](README.md) | Ürün kapsamı ve uçtan uca teknik tasarım |
+| [docs/](docs/) | Sekiz konuya ayrılmış başvuru belgeleri |
+| [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar |
 
-## Nereden başlamalı?
+Belgeleri yerel olarak incelemek için Git ve depoya okuma erişimi yeterlidir.
 
-İlk hedef, örnek bir gezdirici başvurusunu yönetim panelinde onaylamak ve onaylanan profili mobil aramada göstermek. [Yol haritası](docs/ROADMAP.md) her aşamanın nasıl sınanacağını tanımlar. Kurulum komutları ilgili projeler oluşturulup temiz bir ortamda denendikten sonra buraya eklenecek.
+```bash
+git clone https://github.com/alibarantc/dogwalk-.git
+cd dogwalk-
+git status
+git ls-files
+```
+
+### Önerilen proje yerleşimi
+
+| Henüz oluşturulmamış yol | İlk içerik |
+| --- | --- |
+| `apps/mobile` | React Native uygulaması, oturum ve mod seçimi |
+| `apps/admin` | Başvuru listesi ve karar ekranı |
+| `apps/api` | Node.js API, migration dosyaları ve entegrasyon testleri |
+| `packages/contracts` | İstek, yanıt ve olay tipleri |
+
+**İlk çalışır senaryo** bir gezdirici başvurusunun yönetim panelinden onaylanması ve mobil aramada görünmesidir.
+
+- [ ] Node.js sürümünü, paket yöneticisini ve mobil geliştirme ortamını seçip sürümleri sabitle.
+- [ ] Yerel PostgreSQL ortamını, ilk migration dosyasını ve sentetik test verilerini hazırla.
+- [ ] Sahip, gezdirici ve yönetici için ayrı test oturumları oluştur.
+- [ ] Bekleyen profilin arama sonuçlarında görünmediğini doğrula.
+- [ ] Panelde başvuruyu onayla. Uygun bölgede arama yapıldığında profilin görünmesini doğrula.
+- [ ] Profili askıya al. Aynı aramada görünmediğini ve yeni davet alamadığını kontrol et.
+- [ ] Temiz bir kopyada bağımlılık kurulumu, migration, başlatma ve test komutlarını çalıştırıp buraya ekle.
+
+Henüz paket manifesti ve çalıştırma betiği bulunmadığından kurulum komutları bu aşamada yalnız depo incelemesini kapsar.
+
+<a id="test"></a>
+
+## 13 · Kabul testleri
+
+Aşağıdaki senaryolar planlanan testlerdir. Geçen test sonucu olarak yorumlanmamalıdır.
+
+| Kimlik | Senaryo | Başarı ölçütü |
+| --- | --- | --- |
+| T01 | Sahip gezdirici moduna geçer | Köpek profilleri korunur, onay bekleyen hesaba iş atanmaz |
+| T02 | Adayın mahallesi yakın, teslim noktası yarıçap dışında | Aday sonuçta yer almaz |
+| T03 | Talebin son 15 dakikası müsaitlik dışında | Rezervasyon kabul edilmez |
+| T04 | İki gezdirici eşzamanlı kabul eder | Tek atama gerçekleşir, diğer kabul 409 alır |
+| T05 | Anlık daveti bir kişi reddeder | Diğer uygun davetler açık kalır |
+| T06 | Uygulama aynı talebi yeniden gönderir | Aynı anahtar ve içerikle tek rezervasyon oluşur |
+| T07 | Atanmayan aday kesin adresi ister | Yanıtta adres ve hassas koordinat bulunmaz |
+| T08 | Sahip çevrimdışı kalıp geri bağlanır | Eksik olaylar tamamlanır, çift aktivite oluşmaz |
+| T09 | Teslim sonrası istemci GPS göndermeye devam eder | Sunucu yeni konumu reddeder |
+| T10 | Ödeme bildirimi iki kez ulaşır | Tek finansal işlem oluşur |
+| T11 | İade sağlayıcıda başarısız olur | İade tamamlandı görünmez, takip kaydı açılır |
+| T12 | SOS gönderilirken ağ kesilir | Başarı gösterilmez, alternatif iletişim sunulur |
+| T13 | Aynı kişi ikinci kez puan verir | İkinci değerlendirme oluşturulmaz |
+
+Fiyat ve durum kuralları birim testleriyle, çakışma ve tekrar gönderim senaryoları gerçek PostgreSQL üzerinde entegrasyon testleriyle sınanacak. Konum izinleri, ekran kilidi, arka planda takip ve ağ geçişleri iOS ve Android cihazlarda ayrıca denenecek.
+
+<a id="plan"></a>
+
+## 14 · Yol haritası
+
+| Aşama | Teslim edilecek iş | Aşamayı kapatan gösterim |
+| --- | --- | --- |
+| 1 · Temel | Hesaplar, köpek profili, başvuru ve panel | Onaylanan profil aramada görünür |
+| 2 · Planlı rezervasyon | Harita, takvim, teklif ve yanıt | Çakışan ikinci rezervasyon engellenir |
+| 3 · Hemen Gezdir | Yakın adaylara davet ve süre sonu | Eşzamanlı kabulde tek gezdirici atanır |
+| 4 · Yürüyüş | Canlı rota, sohbet, fotoğraf, bildirim, SOS | Kesinti sonrası rota tamamlanır, teslimde takip durur |
+| 5 · Finans | iyzico test entegrasyonu, hakediş ve itiraz | Tekrarlanan bildirim ve başarısız iade doğru işlenir |
+| 6 · Pilot | Değerlendirme, izinler, operasyon ve cihaz testleri | İki mobil platformda uçtan uca yürüyüş tamamlanır |
+
+Ödeme entegrasyonuna kadar geliştirme ortamında simüle edilmiş ödeme sonuçları kullanılacak. Gerçek ödeme almadan önce sağlayıcı koşulları ve operasyon süreçleri ayrıca doğrulanacak.
+
+[İşaretlenebilir aşama listesi →](docs/ROADMAP.md)
+
+<a id="kararlar"></a>
+
+## 15 · Pilot ölçütleri ve açık kararlar
+
+Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için sonuçlar talep türüne göre ayrı raporlanacak.
+
+| Ölçüt | Hesaplama | Yanıtladığı soru |
+| --- | --- | --- |
+| Eşleşme oranı | Kabul edilen benzersiz talepler / oluşturulan talepler | Yeterli sayıda uygun gezdirici var mı? |
+| Eşleşme süresi | Kabul zamanı ile talep zamanı arasındaki sürenin medyanı | Sahip ne kadar bekliyor? |
+| Tamamlama oranı | Tamamlanan yürüyüşler / kabul edilmiş ve zamanı gelmiş işler | Atanan yürüyüşler teslimle sonuçlanıyor mu? |
+| Kabul sonrası iptal | Kabulden sonra iptal edilenler / kabul edilenler | Hangi taraf, hangi nedenle vazgeçiyor? |
+| İade süresi | İade talebinden doğrulanmış sonuca kadar geçen süre | Finans ekibi nerede gecikiyor? |
+
+### Pilot öncesinde karara bağlanacaklar
+
+- **Ticari koşullar** — Komisyon oranı, minimum ücret, anlık fiyat formülü, yuvarlama, iptal kesintileri ve aktarım takvimi.
+- **Eşleştirme** — Davet süresi, aday sayısı, yürüyüşler arası ulaşım payı ve pilot hizmet bölgesi.
+- **Operasyon** — Başvuru belgeleri, değerlendirme ölçütleri, destek saatleri, acil bildirim sorumluları ve itiraz süresi.
+- **Veri yönetimi** — Rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
+- **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları, web paneli teknolojisi ve mobil konum örnekleme aralığı.
+
+<a id="belgeler"></a>
+
+## Belge dizini
+
+| Belge | Ne zaman kullanılmalı? |
+| --- | --- |
+| [Özellikler](docs/FEATURES.md) | Talep türleri ve izin verilen durum geçişleri değiştiğinde |
+| [Ekran akışları](docs/UI-UX.md) | Mobil ve yönetim ekranlarını tasarlarken |
+| [Mimari](docs/ARCHITECTURE.md) | Servis ve istemci sorumluluklarını belirlerken |
+| [Veritabanı](docs/DATABASE.md) | Şema, indeks ve tutarlılık kurallarını hazırlarken |
+| [API](docs/API.md) | İstemci ve sunucu sözleşmelerini geliştirirken |
+| [Ödemeler](docs/PAYMENTS.md) | İade, komisyon ve hakediş senaryolarını sınarken |
+| [Güvenlik](docs/SECURITY.md) | Erişim kontrolleri ve veri paylaşımını incelerken |
+| [Yol haritası](docs/ROADMAP.md) | Tamamlanan aşamaları izlerken |
+| [Geliştirme kuralları](AGENTS.md) | Depoda değişiklik yapmadan önce |
