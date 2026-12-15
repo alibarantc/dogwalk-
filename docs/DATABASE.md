@@ -1,0 +1,30 @@
+# PostgreSQL veri modeli
+
+Önerilen çekirdek ilişkiler aşağıda. Diyagramda gezdirici ataması kabul anına kadar boş kalabilir.
+
+```mermaid
+erDiagram
+  USERS ||--o{ DOGS : owns
+  USERS ||--o| WALKERS : applies
+  WALKERS ||--o{ AVAILABILITIES : defines
+  DOGS ||--o{ BOOKINGS : joins
+  WALKERS o|--o{ BOOKINGS : accepts
+  BOOKINGS ||--o{ INVITATIONS : sends
+  WALKERS ||--o{ INVITATIONS : receives
+  BOOKINGS ||--o{ EVENTS : records
+  BOOKINGS ||--o{ MESSAGES : contains
+  BOOKINGS ||--o{ REVIEWS : receives
+  BOOKINGS ||--o{ PAYMENTS : tracks
+  WALKERS ||--o{ PAYOUTS : earns
+  BOOKINGS ||--o{ CASES : opens
+```
+
+## Alanlar ve kısıtlar
+
+- `users` kimlik bilgilerini taşır. Roller ayrı bir `user_roles` tablosunda tutulur. `dogs.owner_id` sahibine, benzersiz `walkers.user_id` başvuran hesaba bağlanır.
+- `walkers` için onay durumu, saatlik ücret, hizmet yarıçapı ve GiST indeksli `geography(Point,4326)` merkezi önerilir. Adaylar kendi yarıçaplarına göre `ST_DWithin` ile filtrelenir.
+- `bookings` köpek, sahip, tür, başlangıç, bitiş, durum ve fiyat dökümünü saklar. Planlı seçim ve anlık adaylar `invitations` üzerinden izlenir. Aynı rezervasyon ve aday çifti benzersizdir.
+- Zamanlar `timestamptz` olarak saklanır. Haftalık takvim yerel saat dilimiyle yorumlanır. Kabul edilmiş ve süren işler için gezdirici ve köpek bazında ayrı dışlama kısıtları çakışan zaman aralıklarını engeller.
+- `events` içinde rezervasyon ve olay kimliği benzersizdir. Konum, fotoğraf, su ve tuvalet kayıtları zaman sırasıyla okunur. `messages` göndereni, `reviews` yazarı ve hedefi tutar. Rezervasyon başına her yazar tek değerlendirme yapabilir.
+- `payments` sağlayıcı işlem referansını, `payouts` dönemsel ödemeyi taşır. `payout_items` hakedişleri rezervasyonlara bağlar. Tutarlar kuruş cinsinden tam sayıdır.
+- `cases` acil durum ve itirazları tür, sorumlu, durum ve çözüm zamanıyla izler. Hassas belgeler için yalnız özel depolama anahtarı tutulur.
