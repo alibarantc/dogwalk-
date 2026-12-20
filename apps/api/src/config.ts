@@ -6,6 +6,10 @@ export interface Config {
   accessTokenTtlSeconds: number;
   refreshTokenTtlDays: number;
   booking: BookingConfig;
+  /** Fotoğrafların saklandığı klasör (yerel disk sağlayıcısı). */
+  storageDir: string;
+  /** Mobil bildirim sağlayıcısı: `log` yalnız günlüğe yazar, `expo` Expo Push servisine gönderir. */
+  pushProvider: "log" | "expo";
 }
 
 /** Ticari ve eşleştirme ayarları. Değerler pilot öncesinde kesinleşecek, şimdilik örnektir. */
@@ -25,6 +29,14 @@ export interface BookingConfig {
   instantMaxCandidates: number;
   /** Çevrimiçi durumun yenilenmeden geçerli kaldığı süre. */
   presenceTtlMinutes: number;
+  /** Gezdiricinin yürüyüşü planlanan başlangıçtan en çok ne kadar önce başlatabileceği. */
+  startEarlyMinutes: number;
+  /** Başlangıçtan bu kadar sonra teslim yoksa sahip "Gezdirici gelmedi" bildirebilir. */
+  noShowGraceMinutes: number;
+  /** Başlangıçtan bu kadar sonra teslim hâlâ yoksa arka plan işi rezervasyonu `NoShow` yapar. */
+  autoNoShowAfterMinutes: number;
+  /** Yürüyüş fotoğrafı için en büyük dosya boyutu. */
+  photoMaxBytes: number;
 }
 
 export const DEFAULT_BOOKING_CONFIG: BookingConfig = {
@@ -36,6 +48,10 @@ export const DEFAULT_BOOKING_CONFIG: BookingConfig = {
   instantInvitationMinutes: 5,
   instantMaxCandidates: 5,
   presenceTtlMinutes: 15,
+  startEarlyMinutes: 30,
+  noShowGraceMinutes: 15,
+  autoNoShowAfterMinutes: 30,
+  photoMaxBytes: 5 * 1024 * 1024,
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -59,5 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       ...DEFAULT_BOOKING_CONFIG,
       ...(env.COMMISSION_BPS ? { commissionBps: Number(env.COMMISSION_BPS) } : {}),
     },
+    storageDir: env.STORAGE_DIR ?? "./var/uploads",
+    pushProvider: env.PUSH_PROVIDER === "expo" ? "expo" : "log",
   };
 }

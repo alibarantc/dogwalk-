@@ -323,6 +323,11 @@ export const BookingSchema = z.object({
   invitationExpiresAt: z.string().nullable(),
   payment: z.object({ status: z.string() }).nullable(),
   cancelReason: z.string().nullable(),
+  /** Teslim alma ve geri teslim zamanları (Aşama 4). */
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  /** `NoShow` veya `Interrupted` gerekçesi. */
+  endedReason: z.string().nullable(),
   createdAt: z.string(),
 });
 export type Booking = z.infer<typeof BookingSchema>;
@@ -338,3 +343,190 @@ export type BookingActionReason = z.infer<typeof BookingActionReasonSchema>;
 export const RejectBookingRequestSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
+export type RejectBookingRequest = z.infer<typeof RejectBookingRequestSchema>;
+
+// ---------- Yürüyüş (Aşama 4) ----------
+
+export const InterruptReasonSchema = z.enum(["dog_escaped", "dog_injured", "walker_emergency", "other"]);
+export type InterruptReason = z.infer<typeof InterruptReasonSchema>;
+
+export const InterruptBookingRequestSchema = z.object({
+  reason: InterruptReasonSchema,
+  note: z.string().trim().min(3).max(500),
+});
+export type InterruptBookingRequest = z.infer<typeof InterruptBookingRequestSchema>;
+
+/** İstemcinin ürettiği tekil kimlik. Tekrar gönderimde aynı kimlik kullanılır. */
+const ClientId = z.string().min(8).max(100);
+
+export const WalkActivityTypeSchema = z.enum(["water", "toilet", "play", "note"]);
+export const WalkEventTypeSchema = z.enum(["location", "water", "toilet", "play", "note", "photo"]);
+export type WalkEventType = z.infer<typeof WalkEventTypeSchema>;
+
+export const LocationEventInputSchema = z.object({
+  clientEventId: ClientId,
+  type: z.literal("location"),
+  recordedAt: z.iso.datetime({ offset: true }),
+  location: PointSchema,
+  accuracyM: z.number().min(0).max(10_000).optional(),
+});
+
+export const ActivityEventInputSchema = z.object({
+  clientEventId: ClientId,
+  type: WalkActivityTypeSchema,
+  recordedAt: z.iso.datetime({ offset: true }),
+  location: PointSchema.optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const WalkEventInputSchema = z.discriminatedUnion("type", [
+  LocationEventInputSchema,
+  ActivityEventInputSchema.extend({ type: z.literal("water") }),
+  ActivityEventInputSchema.extend({ type: z.literal("toilet") }),
+  ActivityEventInputSchema.extend({ type: z.literal("play") }),
+  ActivityEventInputSchema.extend({ type: z.literal("note"), note: z.string().trim().min(1).max(500) }),
+]);
+export type WalkEventInput = z.infer<typeof WalkEventInputSchema>;
+
+/** Çevrimdışı biriken olaylar toplu gönderilir. */
+export const PostWalkEventsRequestSchema = z.object({
+  events: z.array(WalkEventInputSchema).min(1).max(100),
+});
+export type PostWalkEventsRequest = z.infer<typeof PostWalkEventsRequestSchema>;
+
+export const WalkEventSchema = z.object({
+  seq: z.number().int(),
+  clientEventId: z.string(),
+  type: WalkEventTypeSchema,
+  recordedAt: z.string(),
+  location: PointSchema.nullable(),
+  accuracyM: z.number().nullable(),
+  note: z.string().nullable(),
+  /** Fotoğraf için süreli imzalı bağlantı. */
+  photo: z.object({ url: z.string(), expiresAt: z.string() }).nullable(),
+});
+export type WalkEvent = z.infer<typeof WalkEventSchema>;
+
+export const WalkEventListSchema = z.object({
+  events: z.array(WalkEventSchema),
+  /** Okunan son sıra numarası. Sonraki istekte `after` olarak gönderilir. */
+  lastSeq: z.number().int(),
+});
+export type WalkEventList = z.infer<typeof WalkEventListSchema>;
+
+export const SendMessageRequestSchema = z.object({
+  clientMessageId: ClientId,
+  body: z.string().trim().min(1).max(2000),
+});
+export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
+
+export const ChatMessageSchema = z.object({
+  seq: z.number().int(),
+  clientMessageId: z.string(),
+  senderRole: z.enum(["owner", "walker"]),
+  senderName: z.string(),
+  mine: z.boolean(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+
+export const SendMessageResponseSchema = z.object({
+  message: ChatMessageSchema,
+  /** Mesajda telefon numarası veya IBAN olabilir. Uygulama kullanıcıyı uyarır. */
+  contactInfoWarning: z.boolean(),
+});
+
+export const ChatMessageListSchema = z.object({
+  messages: z.array(ChatMessageSchema),
+  lastSeq: z.number().int(),
+});
+export type ChatMessageList = z.infer<typeof ChatMessageListSchema>;
+
+export const CaseKindSchema = z.enum(["sos", "incident"]);
+export const CaseStatusSchema = z.enum(["open", "acknowledged", "resolved"]);
+export type CaseStatus = z.infer<typeof CaseStatusSchema>;
+
+export const CreateSosRequestSchema = z.object({
+  description: z.string().trim().max(1000).optional(),
+  /** Son bilinen konum. Konum izni yoksa boş bırakılır veya elle seçilen bölge gönderilir. */
+  location: PointSchema.optional(),
+  locationRecordedAt: z.iso.datetime({ offset: true }).optional(),
+});
+export type CreateSosRequest = z.infer<typeof CreateSosRequestSchema>;
+
+export const CaseSchema = z.object({
+  id: z.string(),
+  number: z.number().int(),
+  bookingId: z.string(),
+  kind: CaseKindSchema,
+  status: CaseStatusSchema,
+  reporter: z.object({ displayName: z.string(), role: z.enum(["owner", "walker", "admin", "system"]) }),
+  description: z.string().nullable(),
+  location: PointSchema.nullable(),
+  locationRecordedAt: z.string().nullable(),
+  assignee: z.object({ displayName: z.string() }).nullable(),
+  resolution: z.string().nullable(),
+  createdAt: z.string(),
+  acknowledgedAt: z.string().nullable(),
+  resolvedAt: z.string().nullable(),
+});
+export type Case = z.infer<typeof CaseSchema>;
+
+export const CaseListSchema = z.object({ cases: z.array(CaseSchema) });
+export type CaseList = z.infer<typeof CaseListSchema>;
+
+/** Yönetim paneli için olay kaydı ve ilgili rezervasyon özeti. */
+export const AdminCaseSchema = CaseSchema.extend({
+  booking: z.object({
+    status: BookingStatusSchema,
+    mode: z.enum(["scheduled", "instant"]),
+    start: z.string(),
+    end: z.string(),
+    dogName: z.string(),
+    ownerName: z.string(),
+    walkerName: z.string().nullable(),
+    lastLocation: PointSchema.nullable(),
+    lastLocationAt: z.string().nullable(),
+  }),
+});
+export type AdminCase = z.infer<typeof AdminCaseSchema>;
+
+export const AdminCaseListSchema = z.object({ cases: z.array(AdminCaseSchema) });
+export type AdminCaseList = z.infer<typeof AdminCaseListSchema>;
+
+export const CaseActionRequestSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("acknowledge"), note: z.string().trim().max(2000).optional() }),
+  z.object({ action: z.literal("resolve"), note: z.string().trim().min(3).max(2000) }),
+]);
+export type CaseActionRequest = z.infer<typeof CaseActionRequestSchema>;
+
+export const RegisterPushTokenRequestSchema = z.object({
+  token: z.string().min(10).max(300),
+  platform: z.enum(["ios", "android", "web"]),
+});
+export type RegisterPushTokenRequest = z.infer<typeof RegisterPushTokenRequestSchema>;
+
+/**
+ * WebSocket iletileri (`/ws`). İlk ileti `auth` olmalıdır.
+ * Sunucu her iletide oturumu, rezervasyon üyeliğini ve durumu yeniden denetler.
+ */
+export const WsClientMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("auth"), token: z.string().min(10) }),
+  z.object({ type: z.literal("booking.subscribe"), bookingId: z.uuid() }),
+  z.object({ type: z.literal("booking.unsubscribe"), bookingId: z.uuid() }),
+  LocationEventInputSchema.omit({ type: true }).extend({
+    type: z.literal("walk.location"),
+    bookingId: z.uuid(),
+  }),
+  SendMessageRequestSchema.extend({ type: z.literal("chat.message"), bookingId: z.uuid() }),
+]);
+export type WsClientMessage = z.infer<typeof WsClientMessageSchema>;
+
+export type WsServerMessage =
+  | { type: "ready"; userId: string }
+  | { type: "booking.subscribed"; bookingId: string }
+  | { type: "booking.updated"; bookingId: string; status: BookingStatus }
+  | { type: "walk.location" | "walk.activity"; bookingId: string; event: WalkEvent }
+  | { type: "chat.message"; bookingId: string; message: Omit<ChatMessage, "mine"> & { senderId: string } }
+  | { type: "error"; code: string; message: string; ref?: string };

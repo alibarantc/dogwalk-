@@ -4,6 +4,8 @@ import { jwtVerify, SignJWT } from "jose";
 /** Erişim anahtarı yalnız kullanıcı kimliğini taşır. Rol ve hesap durumu her istekte veritabanından okunur. */
 export interface AccessClaims {
   sub: string;
+  /** Son geçerlilik, saniye cinsinden Unix zamanı. */
+  exp?: number;
 }
 
 export class TokenService {
@@ -36,7 +38,7 @@ export class TokenService {
       algorithms: ["HS256"],
     });
     if (typeof payload.sub !== "string") throw new Error("sub eksik");
-    return { sub: payload.sub };
+    return { sub: payload.sub, ...(payload.exp ? { exp: payload.exp } : {}) };
   }
 }
 

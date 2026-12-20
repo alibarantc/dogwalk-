@@ -1,6 +1,7 @@
 import type { Booking, BookingStatus } from "@patiyol/contracts";
 import type { FastifyBaseLogger } from "fastify";
 import type { Db, Tx } from "../db.ts";
+import type { RealtimeHub } from "./hub.ts";
 import type { PaymentProvider } from "./payments.ts";
 
 export interface BookingRow {
@@ -23,6 +24,9 @@ export interface BookingRow {
   amount_minor: number;
   walker_amount_minor: number;
   cancel_reason: string | null;
+  started_at: Date | null;
+  completed_at: Date | null;
+  ended_reason: string | null;
   created_at: Date;
   dog_id: string;
   dog_name: string;
@@ -44,6 +48,7 @@ export const BOOKING_SELECT = `
          b.start_at, b.end_at,
          ST_Y(b.meeting_point::geometry) AS lat, ST_X(b.meeting_point::geometry) AS lng,
          b.meeting_address, b.amount_minor, b.walker_amount_minor, b.cancel_reason, b.created_at,
+         b.started_at, b.completed_at, b.ended_reason,
          d.id AS dog_id, d.name AS dog_name, d.breed AS dog_breed, d.energy_level AS dog_energy,
          d.walking_notes AS dog_walking_notes,
          (SELECT min(i.expires_at) FROM invitations i
@@ -107,6 +112,9 @@ export function toBooking(r: BookingRow, role: Booking["viewerRole"]): Booking {
       (role === "candidate" ? r.my_invitation_expires_at : r.invitation_expires_at)?.toISOString() ?? null,
     payment: role === "owner" && r.payment_status ? { status: r.payment_status } : null,
     cancelReason: r.cancel_reason,
+    startedAt: r.started_at?.toISOString() ?? null,
+    completedAt: r.completed_at?.toISOString() ?? null,
+    endedReason: r.ended_reason,
     createdAt: r.created_at.toISOString(),
   };
 }
@@ -158,7 +166,12 @@ export async function voidAuthorizations(
  * Süresi dolan davetleri kapatır. Açık daveti kalmayan bekleyen talepler `Expired` olur
  * ve provizyonları kaldırılır. Arka plan işi olarak düzenli çalışır.
  */
-export async function expireInvitations(db: Db, provider: PaymentProvider, log?: FastifyBaseLogger) {
+export async function expireInvitations(
+  db: Db,
+  provider: PaymentProvider,
+  log?: FastifyBaseLogger,
+  hub?: RealtimeHub,
+) {
   const client = await db.connect();
   let expired: string[] = [];
   try {
@@ -193,5 +206,6 @@ export async function expireInvitations(db: Db, provider: PaymentProvider, log?:
     client.release();
   }
   await voidAuthorizations(db, provider, expired, log);
+  for (const id of expired) hub?.bookingUpdated(id, "Expired");
   return expired;
 }

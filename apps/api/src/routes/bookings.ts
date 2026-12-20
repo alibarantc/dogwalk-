@@ -18,6 +18,7 @@ import {
 import { checkWalkerEligibility, findInstantCandidates, ineligibleMessage } from "../lib/eligibility.ts";
 import { conflict, forbidden, HttpError, notFound, parse } from "../lib/errors.ts";
 import { withIdempotency } from "../lib/idempotency.ts";
+import { enqueueNotification } from "../lib/notifications.ts";
 
 const IdParams = z.object({ id: z.uuid() });
 const ListQuery = z.object({ role: z.enum(["owner", "walker"]).default("owner") });
@@ -162,6 +163,19 @@ export async function bookingRoutes(app: FastifyInstance) {
             );
             await tx.query("UPDATE quotes SET used_at = now() WHERE id = $1", [body.quoteId]);
             await recordTransition(tx, id, null, "Pending", user.id, null);
+            // Davet bildirimi adres veya köpek bilgisi taşımaz, ayrıntı uygulamada görülür.
+            const invited = await tx.query<{ user_id: string }>(
+              "SELECT w.user_id FROM invitations i JOIN walkers w ON w.id = i.walker_id WHERE i.booking_id = $1",
+              [id],
+            );
+            const minutes = Math.round((q.end_at.getTime() - q.start_at.getTime()) / 60_000);
+            await enqueueNotification(tx, {
+              userIds: invited.rows.map((r) => r.user_id),
+              bookingId: id,
+              type: "booking.invited",
+              title: q.mode === "instant" ? "Hemen Gezdir talebi" : "Yeni yürüyüş talebi",
+              body: `${minutes} dakikalık yürüyüş için davet aldınız. Yanıt süresi sınırlı`,
+            });
             return id;
           });
           return { status: 201, body: await viewFor(bookingId, user.id) };
@@ -217,13 +231,14 @@ export async function bookingRoutes(app: FastifyInstance) {
       await withTransaction(app.db, async (tx) => {
         const { rows } = await tx.query<{
           status: BookingStatus;
+          owner_id: string;
           mode: "scheduled" | "instant";
           start_at: Date;
           end_at: Date;
           lat: number;
           lng: number;
         }>(
-          `SELECT status, mode, start_at, end_at,
+          `SELECT status, owner_id, mode, start_at, end_at,
                   ST_Y(meeting_point::geometry) AS lat, ST_X(meeting_point::geometry) AS lng
              FROM bookings WHERE id = $1 FOR UPDATE`,
           [id],
@@ -285,6 +300,13 @@ export async function bookingRoutes(app: FastifyInstance) {
           [id, invitation.id],
         );
         await recordTransition(tx, id, "Pending", "Accepted", user.id, null);
+        await enqueueNotification(tx, {
+          userIds: [b.owner_id],
+          bookingId: id,
+          type: "booking.accepted",
+          title: "Talebiniz kabul edildi",
+          body: "Gezdirici ve buluşma bilgilerini uygulamada görebilirsiniz",
+        });
       });
     } catch (err) {
       const pg = err as PgError;
@@ -297,7 +319,11 @@ export async function bookingRoutes(app: FastifyInstance) {
       }
       throw err;
     }
-    if (paymentInvalid) throw conflict("Sahibin ödeme provizyonu geçerli değil, talep kapandı");
+    if (paymentInvalid) {
+      app.hub.bookingUpdated(id, "Cancelled");
+      throw conflict("Sahibin ödeme provizyonu geçerli değil, talep kapandı");
+    }
+    app.hub.bookingUpdated(id, "Accepted");
     return viewFor(id, user.id);
   });
 
@@ -310,8 +336,8 @@ export async function bookingRoutes(app: FastifyInstance) {
     const walkerId = await myWalkerId(user.id);
     if (!walkerId) throw forbidden();
     const closed = await withTransaction(app.db, async (tx) => {
-      const { rows } = await tx.query<{ status: BookingStatus; mode: string }>(
-        "SELECT status, mode FROM bookings WHERE id = $1 FOR UPDATE",
+      const { rows } = await tx.query<{ status: BookingStatus; mode: string; owner_id: string }>(
+        "SELECT status, mode, owner_id FROM bookings WHERE id = $1 FOR UPDATE",
         [id],
       );
       const b = rows[0];
@@ -329,21 +355,38 @@ export async function bookingRoutes(app: FastifyInstance) {
       if (b.mode === "scheduled") {
         await tx.query("UPDATE bookings SET status = 'Rejected', updated_at = now() WHERE id = $1", [id]);
         await recordTransition(tx, id, "Pending", "Rejected", user.id, reason ?? null);
-        return true;
+        await enqueueNotification(tx, {
+          userIds: [b.owner_id],
+          bookingId: id,
+          type: "booking.rejected",
+          title: "Talep yanıtlanamadı",
+          body: "Gezdirici bu saatte uygun değil. Provizyon kaldırıldı, başka gezdirici arayabilirsiniz",
+        });
+        return "Rejected" as const;
       }
       const open = await tx.query(
         "SELECT 1 FROM invitations WHERE booking_id = $1 AND status = 'open' AND expires_at > now()",
         [id],
       );
-      if (open.rowCount) return false;
+      if (open.rowCount) return null;
       await tx.query("UPDATE invitations SET status = 'expired' WHERE booking_id = $1 AND status = 'open'", [
         id,
       ]);
       await tx.query("UPDATE bookings SET status = 'Expired', updated_at = now() WHERE id = $1", [id]);
       await recordTransition(tx, id, "Pending", "Expired", null, "Tüm adaylar reddetti");
-      return true;
+      await enqueueNotification(tx, {
+        userIds: [b.owner_id],
+        bookingId: id,
+        type: "booking.expired",
+        title: "Uygun gezdirici bulunamadı",
+        body: "Provizyon kaldırıldı. Birazdan tekrar deneyebilirsiniz",
+      });
+      return "Expired" as const;
     });
-    if (closed) await voidAuthorizations(app.db, app.payments, [id], req.log);
+    if (closed) {
+      await voidAuthorizations(app.db, app.payments, [id], req.log);
+      app.hub.bookingUpdated(id, closed);
+    }
     return viewFor(id, user.id);
   });
 
@@ -384,8 +427,19 @@ export async function bookingRoutes(app: FastifyInstance) {
         id,
       ]);
       await recordTransition(tx, id, b.status, "Cancelled", user.id, reason);
+      const other = isOwner ? b.walker_user_id : b.owner_id;
+      await enqueueNotification(tx, {
+        userIds: other && b.status === "Accepted" ? [other] : [],
+        bookingId: id,
+        type: "booking.cancelled",
+        title: "Yürüyüş iptal edildi",
+        body: isOwner
+          ? "Sahip yürüyüşü iptal etti"
+          : "Gezdirici yürüyüşü iptal etti. Yeni gezdirici arayabilirsiniz",
+      });
     });
     await voidAuthorizations(app.db, app.payments, [id], req.log);
+    app.hub.bookingUpdated(id, "Cancelled");
     return viewFor(id, user.id);
   });
 }

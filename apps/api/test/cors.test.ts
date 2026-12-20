@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
 import { DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
 import { createPool } from "../src/db.ts";
-import { TEST_DATABASE_URL } from "./helpers.ts";
+import { TEST_DATABASE_URL, TEST_STORAGE_DIR } from "./helpers.ts";
 
 const db = createPool(TEST_DATABASE_URL);
 const app = await buildApp({
@@ -15,6 +15,8 @@ const app = await buildApp({
     accessTokenTtlSeconds: 900,
     refreshTokenTtlDays: 30,
     booking: DEFAULT_BOOKING_CONFIG,
+    storageDir: TEST_STORAGE_DIR,
+    pushProvider: "log",
   },
 });
 afterAll(async () => {
