@@ -17,6 +17,14 @@ export interface BookingConfig {
   invitationTtlMinutes: number;
   /** Planlı yürüyüşün en erken ne kadar sonrası için açılabileceği. */
   minLeadMinutes: number;
+  /** Hemen Gezdir: gezdiricinin buluşma noktasına ulaşması için verilen süre. Yürüyüş bu süre sonunda başlar. */
+  instantStartAfterMinutes: number;
+  /** Hemen Gezdir davetlerinin yanıt süresi. */
+  instantInvitationMinutes: number;
+  /** Hemen Gezdir'de davet edilecek en fazla aday. */
+  instantMaxCandidates: number;
+  /** Çevrimiçi durumun yenilenmeden geçerli kaldığı süre. */
+  presenceTtlMinutes: number;
 }
 
 export const DEFAULT_BOOKING_CONFIG: BookingConfig = {
@@ -24,6 +32,10 @@ export const DEFAULT_BOOKING_CONFIG: BookingConfig = {
   quoteTtlMinutes: 10,
   invitationTtlMinutes: 120,
   minLeadMinutes: 60,
+  instantStartAfterMinutes: 30,
+  instantInvitationMinutes: 5,
+  instantMaxCandidates: 5,
+  presenceTtlMinutes: 15,
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

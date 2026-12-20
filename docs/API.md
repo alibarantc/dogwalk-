@@ -1,6 +1,6 @@
 # API sözleşmesi taslağı
 
-REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `/dogs`, `/walkers/applications`, `/walkers/me`, `/walkers/me/availability`, `/walkers/nearby` ve `/admin/applications`. Aşama 2'de: `/quotes`, `/bookings`, `/bookings/{id}`, `/bookings/{id}/accept`, `/reject`, `/cancel`. Şemalar [packages/contracts](../packages/contracts/src/index.ts) içinde. Diğer yollar taslaktır. Tarihler saat dilimi içeren ISO 8601 biçiminde, fiyatlar kuruş cinsinden iletilir. Kullanıcı kimliği oturumdan alınır.
+REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `/dogs`, `/walkers/applications`, `/walkers/me`, `/walkers/me/availability`, `/walkers/nearby` ve `/admin/applications`. Aşama 2 ve 3'te: `/walkers/me/presence`, `/quotes` (planlı ve anlık), `/bookings`, `/bookings/{id}`, `/bookings/{id}/accept`, `/reject`, `/cancel`. Şemalar [packages/contracts](../packages/contracts/src/index.ts) içinde. Diğer yollar taslaktır. Tarihler saat dilimi içeren ISO 8601 biçiminde, fiyatlar kuruş cinsinden iletilir. Kullanıcı kimliği oturumdan alınır.
 
 | Yöntem ve yol | Amaç |
 | --- | --- |

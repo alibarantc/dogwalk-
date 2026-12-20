@@ -2,7 +2,7 @@
 
 Patiyol, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 2 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması ve planlı rezervasyon (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Harita seçimi, Hemen Gezdir, canlı takip ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 3 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması, planlı rezervasyon ve Hemen Gezdir (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Harita seçimi, canlı takip, bildirimler ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -229,7 +229,7 @@ flowchart TD
 
 ## 07 · Veri modeli
 
-Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları [0001_foundation.sql](apps/api/migrations/0001_foundation.sql), Aşama 2 tabloları (`quotes`, `bookings`, `invitations`, `booking_transitions`, `payments`, `idempotency_keys`) [0002_scheduled_bookings.sql](apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Diğer tablolar ve alan adları hâlâ öneridir.
+Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları [0001_foundation.sql](apps/api/migrations/0001_foundation.sql), Aşama 2 tabloları (`quotes`, `bookings`, `invitations`, `booking_transitions`, `payments`, `idempotency_keys`) [0002_scheduled_bookings.sql](apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Hemen Gezdir için [0003_instant_walks.sql](apps/api/migrations/0003_instant_walks.sql) gezdiriciye çevrimiçi durum ekler ve anlık teklifte gezdiriciyi boş bırakır. Diğer tablolar ve alan adları hâlâ öneridir.
 
 ```mermaid
 erDiagram
@@ -283,10 +283,11 @@ Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç no
 | POST | `/walkers/applications` | Gezdirici başvurusu yap veya reddedilen başvuruyu yeniden gönder |
 | GET | `/walkers/me` | Kendi gezdirici profilini, durumunu ve son karar gerekçesini getir |
 | PUT | `/walkers/me/availability` | Takvimi güncelle |
+| PUT | `/walkers/me/presence` | Hemen Gezdir için çevrimiçi ol veya çık |
 | GET | `/admin/applications?status=`, `/admin/applications/{id}` | Başvuruları ve karar geçmişini listele |
 | PATCH | `/admin/applications/{id}` | Başvuruya gerekçeli karar ver (`approve`, `reject`, `suspend`) |
 | GET | `/walkers/nearby` | Konum, başlangıç ve süreye göre ara |
-| POST | `/quotes` | Geçerlilik süresi olan teklif al |
+| POST | `/quotes` | Geçerlilik süresi olan planlı veya anlık teklif al |
 | POST | `/bookings` | Teklifi onaylayarak talep oluştur |
 | GET | `/bookings?role=owner\|walker`, `/bookings/{id}` | Rezervasyonları listele, rol ve duruma göre özeti getir |
 | POST | `/bookings/{id}/accept`, `/bookings/{id}/reject` | Daveti yanıtla |
@@ -325,7 +326,7 @@ Başarılı yanıt · `201 Created` (kısaltılmış)
 }
 ```
 
-Planlı rezervasyonda teklif seçilen gezdiriciyi, zaman aralığını ve buluşma noktasını içerir. Sunucu teklifin bu kullanıcıya ve köpeğe ait olduğunu doğrular. Aşama 5'e kadar ödeme simüle edilir: `pm_test_ok` provizyonu başarılı sayar, `pm_test_declined` kart reddini (`402`) canlandırır. Hemen Gezdir (`mode: "instant"`) Aşama 3'te eklenecek.
+Planlı rezervasyonda teklif seçilen gezdiriciyi, zaman aralığını ve buluşma noktasını içerir. Sunucu teklifin bu kullanıcıya ve köpeğe ait olduğunu doğrular. Aşama 5'e kadar ödeme simüle edilir: `pm_test_ok` provizyonu başarılı sayar, `pm_test_declined` kart reddini (`402`) canlandırır. Hemen Gezdir'de (`mode: "instant"`) teklif `walkerId` ve `start` almaz: başlangıcı sunucu belirler, davet yakındaki çevrimiçi adaylara gider.
 
 | Yanıt | Örnek neden | İstemci davranışı |
 | --- | --- | --- |
@@ -520,6 +521,25 @@ Aşağıdaki değerler pilot öncesinde kesinleşecek, şimdilik [yapılandırma
 - **İptal** — Sahip bekleyen veya kabul edilmiş talebi, atanan gezdirici kabul ettiği işi başlangıç saatinden önce iptal edebilir. İptal kesintileri belirlenmediği için provizyonun tamamı kaldırılır.
 - **Ödeme** — Sağlayıcı arayüzü ([payments.ts](apps/api/src/lib/payments.ts)) iyzico uygulamasının yerine geçecek şekilde ayrıldı. Provizyon çağrısı veritabanı kilidi dışında yapılır, rezervasyon kaydedilemezse provizyon bırakılır. Gezdiricinin alt üye işyeri kaydı denetimi Aşama 5'te eklenecek.
 - **Durum geçmişi** — Her geçiş kimin yaptığı ve gerekçesiyle `booking_transitions` tablosuna yazılır.
+
+### Aşama 3 ilerlemesi
+
+**Kapanış gösterimi** eşzamanlı iki kabulden yalnız birinin başarılı olmasıdır (T04). Entegrasyon testi iki adayın aynı anda kabul ettiğinde birinin `200`, diğerinin `409` aldığını, kaybeden adayın talebi artık göremediğini ve tek provizyon bulunduğunu gösterir.
+
+- [x] Gezdirici mobil uygulamadan çevrimiçi olur veya çıkar. Çevrimiçi durum 15 dakika geçerlidir, uygulama açık kaldıkça yenilenir.
+- [x] Anlık teklif: yakındaki çevrimiçi, onaylı ve boştaki adaylardan ortak saatlik ücret hesaplanır. Aday yoksa teklif verilmez.
+- [x] Anlık talep: provizyondan önce adaylar yeniden bulunur. Davet yalnız ortak ücreti kabul edebilecek en fazla 5 adaya gider.
+- [x] İlk geçerli kabul kazanır, diğer davetler kapanır. Ret yalnız o daveti kapatır (T05). Son aday da reddederse veya süre dolarsa talep `Expired` olur ve tekrar açılamaz.
+- [x] Mobil: Hemen Gezdir kartı, gezdirici için çevrimiçi anahtarı. Davetler mevcut Talepler listesinde kabul veya reddedilir.
+- [ ] Mobil bildirim: davetler şimdilik uygulama açıkken listede görünür. Anlık bildirim sağlayıcısı Aşama 4'te bağlanacak.
+
+### Aşama 3'te verilen uygulama kararları
+
+Aşağıdaki değerler [yapılandırmada](apps/api/src/config.ts) örnek değer olarak duruyor ve pilot öncesinde kesinleşecek.
+
+- **Ortak ücret** — En yakın 5 çevrimiçi adayın saatlik ücretlerinin üst medyanı, tam liraya yukarı yuvarlanır. Ücreti bunun üzerinde olan adaylara davet gitmez. Kabul eden gezdirici kendi ücretinden yüksekse ortak ücret üzerinden kazanır.
+- **Süreler** — Yürüyüş talepten 30 dakika sonra başlar. Anlık teklif 3 dakika, davetler 5 dakika geçerlidir.
+- **Uygunluk** — Hemen Gezdir haftalık takvime bakmaz. Gezdiricinin çevrimiçi olması o an müsait olduğu anlamına gelir. Hizmet alanı ve çakışan iş kontrolleri planlı taleplerle aynıdır.
 
 <a id="test"></a>
 

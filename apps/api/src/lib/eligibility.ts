@@ -13,10 +13,19 @@ export const ineligibleMessage = (r: IneligibleReason) => MESSAGES[r];
 /**
  * Bir gezdiricinin belirli bir buluşma noktası ve zaman aralığı için uygun olup olmadığını denetler.
  * Arama, teklif ve kabul aynı kuralları kullanır. Sonuç null ise uygundur.
+ * Haftalık takvim yalnız planlı taleplerde aranır. Hemen Gezdir'de gezdirici çevrimiçi olarak müsaitliğini bildirir.
  */
 export async function checkWalkerEligibility(
   db: Db | Tx,
-  input: { walkerId: string; lng: number; lat: number; start: Date; end: Date; ignoreBookingId?: string },
+  input: {
+    walkerId: string;
+    lng: number;
+    lat: number;
+    start: Date;
+    end: Date;
+    ignoreBookingId?: string;
+    requireAvailability?: boolean;
+  },
 ): Promise<IneligibleReason | null> {
   const { rows } = await db.query<{
     approved: boolean;
@@ -43,9 +52,56 @@ export async function checkWalkerEligibility(
   const r = rows[0];
   if (!r?.approved) return "not_approved";
   if (!r.in_area) return "out_of_area";
-  if (!r.available) return "unavailable";
+  if ((input.requireAvailability ?? true) && !r.available) return "unavailable";
   if (r.busy) return "walker_busy";
   return null;
+}
+
+export interface InstantCandidate {
+  id: string;
+  hourly_rate_minor: number;
+  distance_m: number;
+}
+
+/**
+ * Hemen Gezdir adayları: onaylı, çevrimiçi, buluşma noktası kendi yarıçapında ve aralıkta boşta.
+ * En yakından başlayarak en fazla `limit` aday döner.
+ */
+export async function findInstantCandidates(
+  db: Db | Tx,
+  input: {
+    lng: number;
+    lat: number;
+    start: Date;
+    end: Date;
+    excludeUserId: string;
+    limit: number;
+    maxRateMinor?: number;
+  },
+): Promise<InstantCandidate[]> {
+  const { rows } = await db.query<InstantCandidate>(
+    `WITH p AS (SELECT ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography AS pt)
+     SELECT w.id, w.hourly_rate_minor, ST_Distance(w.service_center, p.pt) AS distance_m
+       FROM walkers w JOIN users u ON u.id = w.user_id CROSS JOIN p
+      WHERE w.status = 'approved' AND u.is_active
+        AND w.online_until > now()
+        AND w.user_id <> $5
+        AND ($7::int IS NULL OR w.hourly_rate_minor <= $7)
+        AND ST_DWithin(w.service_center, p.pt, w.service_radius_km * 1000)
+        AND NOT ${BUSY_SQL("w", "$3", "$4")}
+      ORDER BY distance_m, w.id
+      LIMIT $6`,
+    [
+      input.lng,
+      input.lat,
+      input.start.toISOString(),
+      input.end.toISOString(),
+      input.excludeUserId,
+      input.limit,
+      input.maxRateMinor ?? null,
+    ],
+  );
+  return rows;
 }
 
 /** Talebin tamamı gezdiricinin yerel saatindeki tek bir müsaitlik aralığına sığıyor mu? */

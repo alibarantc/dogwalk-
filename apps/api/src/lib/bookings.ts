@@ -10,8 +10,10 @@ export interface BookingRow {
   owner_id: string;
   owner_name: string;
   walker_id: string | null;
-  invited_walker_id: string;
+  invited_walker_id: string | null;
   walker_user_id: string | null;
+  is_invited: boolean;
+  my_invitation_expires_at: Date | null;
   walker_name: string | null;
   start_at: Date;
   end_at: Date;
@@ -31,7 +33,10 @@ export interface BookingRow {
   payment_status: string | null;
 }
 
-/** Görüntüleyen için gereken alanlarla rezervasyon sorgusu. $1 her zaman görüntüleyen kullanıcıdır. */
+/**
+ * Görüntüleyen için gereken alanlarla rezervasyon sorgusu. $1 her zaman görüntüleyen kullanıcıdır.
+ * Gezdirici, atanmışsa rezervasyondaki, planlı talep atanmadan önce tekliftekidir. Anlık talepte atamaya kadar boştur.
+ */
 export const BOOKING_SELECT = `
   SELECT b.id, b.mode, b.status, b.owner_id, ou.display_name AS owner_name,
          b.walker_id, q.walker_id AS invited_walker_id,
@@ -41,16 +46,20 @@ export const BOOKING_SELECT = `
          b.meeting_address, b.amount_minor, b.walker_amount_minor, b.cancel_reason, b.created_at,
          d.id AS dog_id, d.name AS dog_name, d.breed AS dog_breed, d.energy_level AS dog_energy,
          d.walking_notes AS dog_walking_notes,
-         (SELECT i.expires_at FROM invitations i WHERE i.booking_id = b.id AND i.status = 'open'
-           ORDER BY i.expires_at LIMIT 1) AS invitation_expires_at,
+         (SELECT min(i.expires_at) FROM invitations i
+           WHERE i.booking_id = b.id AND i.status = 'open') AS invitation_expires_at,
+         EXISTS (SELECT 1 FROM invitations i JOIN walkers vw ON vw.id = i.walker_id
+                  WHERE i.booking_id = b.id AND vw.user_id = $1) AS is_invited,
+         (SELECT i.expires_at FROM invitations i JOIN walkers vw ON vw.id = i.walker_id
+           WHERE i.booking_id = b.id AND vw.user_id = $1 AND i.status = 'open') AS my_invitation_expires_at,
          (SELECT p.status FROM payments p WHERE p.booking_id = b.id
            ORDER BY p.created_at DESC LIMIT 1) AS payment_status
     FROM bookings b
     JOIN quotes q ON q.id = b.quote_id
     JOIN users ou ON ou.id = b.owner_id
     JOIN dogs d ON d.id = b.dog_id
-    JOIN walkers w ON w.id = COALESCE(b.walker_id, q.walker_id)
-    JOIN users wu ON wu.id = w.user_id`;
+    LEFT JOIN walkers w ON w.id = COALESCE(b.walker_id, q.walker_id)
+    LEFT JOIN users wu ON wu.id = w.user_id`;
 
 /** Kesin adresin atanan gezdiriciye açık olduğu durumlar. */
 const ADDRESS_VISIBLE_TO_WALKER: BookingStatus[] = ["Accepted", "InProgress"];
@@ -60,8 +69,11 @@ const approx = (v: number) => Math.round(v * 100) / 100;
 
 export function viewerRole(r: BookingRow, userId: string): Booking["viewerRole"] | null {
   if (r.owner_id === userId) return "owner";
-  if (r.walker_user_id === userId) return r.walker_id ? "walker" : "candidate";
-  return null;
+  if (r.walker_id) {
+    // Atama yapıldıktan sonra yalnız atanan gezdirici görür. Kaybeden adayın ekranından talep kalkar.
+    return r.walker_user_id === userId ? "walker" : null;
+  }
+  return r.is_invited ? "candidate" : null;
 }
 
 export function toBooking(r: BookingRow, role: Booking["viewerRole"]): Booking {
@@ -82,13 +94,17 @@ export function toBooking(r: BookingRow, role: Booking["viewerRole"]): Booking {
       walkingNotes: r.dog_walking_notes,
     },
     owner: { displayName: r.owner_name },
-    walker: { id: r.walker_id ?? r.invited_walker_id, displayName: r.walker_name ?? "" },
+    walker:
+      r.walker_user_id && (r.walker_id ?? r.invited_walker_id)
+        ? { id: (r.walker_id ?? r.invited_walker_id)!, displayName: r.walker_name ?? "" }
+        : null,
     approxArea: { lat: approx(r.lat), lng: approx(r.lng) },
     meetingPoint: exact ? { lat: r.lat, lng: r.lng } : null,
     meetingAddress: exact ? r.meeting_address : null,
     price: { amountMinor: r.amount_minor, currency: "TRY" },
     walkerAmountMinor: r.walker_amount_minor,
-    invitationExpiresAt: r.invitation_expires_at?.toISOString() ?? null,
+    invitationExpiresAt:
+      (role === "candidate" ? r.my_invitation_expires_at : r.invitation_expires_at)?.toISOString() ?? null,
     payment: role === "owner" && r.payment_status ? { status: r.payment_status } : null,
     cancelReason: r.cancel_reason,
     createdAt: r.created_at.toISOString(),

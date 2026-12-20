@@ -15,6 +15,7 @@ export function OwnerHome({ api }: { api: Api }) {
   return (
     <View>
       <DogsSection api={api} />
+      <InstantSection api={api} onBooked={() => setRefreshKey((k) => k + 1)} />
       <SearchSection api={api} onBooked={() => setRefreshKey((k) => k + 1)} />
       <BookingList key={refreshKey} api={api} view="owner" />
     </View>
@@ -110,6 +111,79 @@ function DogsSection({ api }: { api: Api }) {
           <Button title="Köpek ekle" variant="secondary" onPress={() => setAdding(true)} />
         </>
       )}
+    </Card>
+  );
+}
+
+/** Hemen Gezdir: o anda çevrimiçi yakın gezdiricilere aynı koşullarla davet gönderir. */
+function InstantSection({ api, onBooked }: { api: Api; onBooked: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [lat, setLat] = useState(SAMPLE_POINT.lat);
+  const [lng, setLng] = useState(SAMPLE_POINT.lng);
+  const [duration, setDuration] = useState<"30" | "45" | "60">("30");
+  const [context, setContext] = useState<SearchContext | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function start() {
+    const latN = parseDecimal(lat);
+    const lngN = parseDecimal(lng);
+    if (latN === null || lngN === null) return setError("Konumu ondalık koordinat olarak girin.");
+    setError(null);
+    setContext({ lat: latN, lng: lngN, start: null, durationMinutes: Number(duration) });
+  }
+
+  if (!open) {
+    return (
+      <Card>
+        <Title>⚡ Hemen Gezdir</Title>
+        <Muted>
+          Şu anda çevrimiçi olan yakın gezdiricilere aynı anda davet gönder. İlk kabul eden gelir.
+        </Muted>
+        <Button title="Hemen Gezdir" onPress={() => setOpen(true)} />
+      </Card>
+    );
+  }
+
+  if (context) {
+    return (
+      <BookingFlow
+        api={api}
+        walker={null}
+        search={context}
+        onDone={onBooked}
+        onClose={() => {
+          setContext(null);
+          setOpen(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <Card>
+      <Title>⚡ Hemen Gezdir</Title>
+      <Muted>Buluşma noktası (harita seçimi sonraki aşamada gelecek)</Muted>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Field label="Enlem" value={lat} onChangeText={setLat} keyboardType="numbers-and-punctuation" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Boylam" value={lng} onChangeText={setLng} keyboardType="numbers-and-punctuation" />
+        </View>
+      </View>
+      <Muted>Süre</Muted>
+      <Segmented
+        options={[
+          { value: "30", label: "30 dk" },
+          { value: "45", label: "45 dk" },
+          { value: "60", label: "60 dk" },
+        ]}
+        value={duration}
+        onChange={setDuration}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Devam" onPress={start} />
+      <Button title="Vazgeç" variant="secondary" onPress={() => setOpen(false)} />
     </Card>
   );
 }

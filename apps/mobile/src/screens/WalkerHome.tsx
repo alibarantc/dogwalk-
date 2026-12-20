@@ -65,6 +65,7 @@ export function WalkerHome({ api }: { api: Api }) {
           <Muted>
             {formatTry(profile.hourlyRateMinor)}/saat · {profile.serviceRadiusKm} km hizmet alanı
           </Muted>
+          {profile.status === "approved" && <PresenceToggle api={api} initialUntil={profile.onlineUntil} />}
           {canApply && !editing && (
             <Button
               title={profile.status === "rejected" ? "Düzelt ve yeniden gönder" : "Başvuruyu düzenle"}
@@ -264,5 +265,50 @@ function AvailabilityEditor({
       {saved && <Muted>Takvim kaydedildi.</Muted>}
       <Button title="Takvimi kaydet" onPress={save} busy={busy} />
     </Card>
+  );
+}
+
+/**
+ * Hemen Gezdir davetleri için çevrimiçi anahtarı. Sunucu çevrimiçi durumu süreli tutar,
+ * uygulama açık kaldıkça birkaç dakikada bir yeniler.
+ */
+function PresenceToggle({ api, initialUntil }: { api: Api; initialUntil: string | null }) {
+  const [online, setOnline] = useState(initialUntil !== null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!online) return;
+    const timer = setInterval(() => {
+      api.setPresence(true).catch(() => setOnline(false));
+    }, 5 * 60_000);
+    return () => clearInterval(timer);
+  }, [api, online]);
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      setOnline((await api.setPresence(!online)).online);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={{ color: online ? colors.brand : colors.muted, fontWeight: "600" }}>
+        {online ? "● Çevrimiçi: Hemen Gezdir davetleri alıyorsun" : "○ Çevrimdışı"}
+      </Text>
+      <ErrorText>{error}</ErrorText>
+      <Button
+        title={online ? "Çevrimdışı ol" : "Çevrimiçi ol"}
+        variant={online ? "secondary" : "primary"}
+        busy={busy}
+        onPress={toggle}
+      />
+    </View>
   );
 }

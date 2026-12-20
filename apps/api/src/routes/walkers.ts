@@ -1,6 +1,8 @@
 import {
   NearbyQuerySchema,
   type NearbyResponse,
+  PresenceRequestSchema,
+  type PresenceResponse,
   PutAvailabilityRequestSchema,
   WalkerApplicationRequestSchema,
 } from "@patiyol/contracts";
@@ -127,6 +129,27 @@ export async function walkerRoutes(app: FastifyInstance) {
       const walker = await findWalkerByUser(tx, user.id);
       return toWalkerProfile(walker!);
     });
+  });
+
+  // Hemen Gezdir için çevrimiçi ol veya çık. Çevrimiçi durum süreli tutulur, istemci açık kaldıkça yeniler.
+  app.put("/me/presence", async (req): Promise<PresenceResponse> => {
+    const user = await app.authenticate(req);
+    const { online } = parse(PresenceRequestSchema, req.body);
+    const { rows } = await app.db.query<{ status: string }>("SELECT status FROM walkers WHERE user_id = $1", [
+      user.id,
+    ]);
+    const status = rows[0]?.status;
+    if (!status) throw notFound("Önce gezdirici başvurusu yapın");
+    if (online && status !== "approved") throw conflict("Yalnız onaylı gezdiriciler çevrimiçi olabilir");
+    const updated = await app.db.query<{ online_until: Date | null }>(
+      `UPDATE walkers
+          SET online_until = CASE WHEN $2 THEN now() + make_interval(mins => $3) ELSE NULL END
+        WHERE user_id = $1
+        RETURNING online_until`,
+      [user.id, online, app.config.booking.presenceTtlMinutes],
+    );
+    const until = updated.rows[0]?.online_until ?? null;
+    return { online: until !== null, onlineUntil: until?.toISOString() ?? null };
   });
 
   // Uygunluk: onaylı ve aktif profil, buluşma noktası gezdiricinin kendi yarıçapında,

@@ -30,4 +30,4 @@ Her iki akışta da sunucu kabul anında uygunluğu tekrar kontrol eder. Süre d
 
 Rezervasyon yalnız provizyon başarılı olduğunda oluşur. Anlık talepte tek adayın reddi yalnız o daveti kapatır. İtiraz ve SOS ayrı kayıtlardır. SOS açılması konum paylaşımını kesmez. `Interrupted` geçişi otomatik olarak bir olay kaydı açar. Yalnız tamamlanan rezervasyonun tarafları birbirine birer kez 1–5 puan verebilir.
 
-Yanıt süreleri, `NoShow` bekleme süresi, iptal kesintileri ve anlık fiyat formülü pilot öncesinde belirlenecek.
+Uygulamadaki örnek süreler ve Hemen Gezdir ortak ücret formülü README'de listelenir. Yanıt süreleri, `NoShow` bekleme süresi, iptal kesintileri ve anlık fiyat formülü pilot öncesinde belirlenecek.
