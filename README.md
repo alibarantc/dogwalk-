@@ -2,7 +2,7 @@
 
 PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 1 geliştiriliyor.** API ve yönetim panelinin ilk bölümü çalışıyor: hesaplar, köpek profilleri, gezdirici başvurusu, panelden gerekçeli karar ve yakındaki gezdirici araması. Mobil uygulama, rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 1 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu, yönetim panelinden gerekçeli karar ve mobil uygulamadan yakındaki gezdirici araması çalışıyor. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -425,7 +425,7 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor
 | [apps/api](apps/api) | Node.js API (Fastify), sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1 uç noktaları çalışıyor |
 | [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1 şemaları |
 | [apps/admin](apps/admin) | Web yönetim paneli (React, Vite) | Giriş, başvuru listesi ve karar ekranı çalışıyor |
-| `apps/mobile` | React Native uygulaması | Henüz yok |
+| [apps/mobile](apps/mobile) | React Native uygulaması (Expo SDK 58) | Oturum, mod seçimi, köpek profili, başvuru, takvim ve arama ekranları |
 | [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri | — |
 | [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar | — |
 
@@ -447,6 +447,14 @@ pnpm --filter @pawwalk/api dev   # http://localhost:3000
 pnpm --filter @pawwalk/admin dev # yönetim paneli: http://localhost:5173
 ```
 
+Mobil uygulama için [Expo Go](https://expo.dev/go) veya bir emülatör gerekir. Telefon API'ye bilgisayarın yerel ağ adresiyle ulaşır:
+
+```bash
+EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 pnpm --filter @pawwalk/mobile start
+```
+
+Android emülatöründe adres `http://10.0.2.2:3000`, iOS simülatöründe `http://localhost:3000` olur.
+
 Panel geliştirmede `/api` isteklerini `http://localhost:3000` adresine yönlendirir. Örnek veride yönetici hesabı `admin@example.com` adresidir.
 
 Yönetici yetkisi uygulamadan verilemez. Kayıtlı bir hesaba sunucu tarafında verilir:
@@ -460,7 +468,8 @@ Kontroller:
 ```bash
 pnpm lint        # Biome
 pnpm typecheck   # TypeScript
-pnpm test        # gerçek PostgreSQL üzerinde entegrasyon testleri (pawwalk_test veritabanı)
+pnpm test        # API: gerçek PostgreSQL üzerinde entegrasyon testleri, panel ve mobil: birim testleri
+pnpm --filter @pawwalk/mobile bundle:check  # Android JavaScript paketini derler
 ```
 
 Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çalıştırmada sıfırlar. Varsayılan `postgres://pawwalk:pawwalk@localhost:5432/pawwalk_test` adresidir. Aynı kontroller her PR'da [GitHub Actions](.github/workflows/ci.yml) ile çalışır.
@@ -470,7 +479,7 @@ Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çal
 **İlk çalışır senaryo** bir gezdirici başvurusunun yönetim panelinden onaylanması ve mobil aramada görünmesidir.
 
 - [x] Node.js sürümünü ve paket yöneticisini seçip sabitle (Node.js 22, pnpm 10).
-- [ ] Mobil geliştirme ortamını seç ve sürümleri sabitle.
+- [x] Mobil geliştirme ortamını seç ve sürümleri sabitle (Expo SDK 58, React Native 0.88).
 - [x] Yerel PostgreSQL ortamını, ilk migration dosyasını ve sentetik test verilerini hazırla.
 - [x] Sahip, gezdirici ve yönetici için ayrı test oturumları oluştur.
 - [x] Bekleyen profilin arama sonuçlarında görünmediğini doğrula (API testi).
@@ -478,7 +487,7 @@ Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çal
 - [x] Profili askıya al, aynı aramada görünmediğini kontrol et (API testi). Davet akışı Aşama 3'te eklenecek.
 - [x] Temiz bir kopyada bağımlılık kurulumu, migration, başlatma ve test komutlarını çalıştırıp buraya ekle.
 - [x] Yönetim panelinde başvuru listesi, durum filtresi, gerekçeli karar ve karar geçmişi.
-- [ ] Mobil uygulamada oturum, mod seçimi, köpek profili, başvuru ve arama.
+- [x] Mobil uygulamada oturum, mod seçimi, köpek profili, başvuru, takvim ve arama. Android paketi derleniyor ve ekranlar tarayıcı derlemesinde uçtan uca denendi. Gerçek cihaz testi yapılmadı.
 
 ### Aşama 1'de verilen uygulama kararları
 
@@ -486,6 +495,7 @@ Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çal
 - **Roller** — Her hesap köpek sahibi olarak açılır. Gezdirici modu bir rol değil, başvuru durumudur (`pending`, `approved`, `rejected`, `suspended`). Yönetici rolü yalnız sunucu betiğiyle verilir. Yönetici kendi başvurusuna karar veremez.
 - **Başvuru kararları** — Her karar gerekçe ister ve kimin verdiğiyle `walker_decisions` tablosuna yazılır. Reddedilen başvuru düzeltilip yeniden gönderilebilir. Askıya alınan profil yeniden onaylanabilir.
 - **Müsaitlik** — Haftalık aralıklar gezdiricinin saat diliminde yorumlanır. Başlangıç dahil, bitiş hariçtir. Gece yarısına kadar süren aralık `24:00` ile yazılır. Gece yarısını aşan aralık iki güne bölünerek tanımlanır.
+- **Mobil uygulama** — Tek hesap, üstteki seçiciyle Köpek sahibi ve Gezdirici modları arasında geçer. Oturum anahtarları cihazın güvenli deposunda (`expo-secure-store`) tutulur. Harita ve konum izni Aşama 2'de eklenecek, o zamana kadar buluşma noktası ve hizmet merkezi koordinatla girilir. Takvim ekranı seçili günlere tek saat aralığı uygular.
 - **Arama sonucu** — Gezdiricinin merkezi yerine 0,5 km'ye yuvarlanmış yaklaşık mesafe döner. Sıralama şimdilik yalnız mesafeye göredir, değerlendirme ölçütleri Aşama 6'da eklenecek. Rezervasyon çakışması kontrolü Aşama 2'de rezervasyon tablosuyla eklenecek.
 
 <a id="test"></a>

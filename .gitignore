@@ -6,3 +6,4 @@ dist/
 coverage/
 *.log
 .expo/
+apps/mobile/dist/
