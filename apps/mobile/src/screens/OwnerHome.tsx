@@ -6,18 +6,32 @@ import { Button, Card, ErrorText, Field, Muted, Segmented, Title } from "../comp
 import { describeFields, formatTry, localDateTimeToIso, parseDecimal, tomorrow } from "../lib/forms.ts";
 import { BookingFlow, type SearchContext } from "./BookingFlow.tsx";
 import { BookingList } from "./BookingList.tsx";
+import { WalkScreen } from "./WalkScreen.tsx";
 
 // Harita ve konum izni Aşama 2'de eklenecek. Şimdilik buluşma noktası koordinatla girilir.
 const SAMPLE_POINT = { lat: "40.9909", lng: "29.0303" }; // Kadıköy, örnek konum
 
 export function OwnerHome({ api }: { api: Api }) {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [walkId, setWalkId] = useState<string | null>(null);
+  if (walkId) {
+    return (
+      <WalkScreen
+        api={api}
+        bookingId={walkId}
+        onClose={() => {
+          setWalkId(null);
+          setRefreshKey((k) => k + 1);
+        }}
+      />
+    );
+  }
   return (
     <View>
       <DogsSection api={api} />
       <InstantSection api={api} onBooked={() => setRefreshKey((k) => k + 1)} />
       <SearchSection api={api} onBooked={() => setRefreshKey((k) => k + 1)} />
-      <BookingList key={refreshKey} api={api} view="owner" />
+      <BookingList key={refreshKey} api={api} view="owner" onOpenWalk={setWalkId} />
     </View>
   );
 }

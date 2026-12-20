@@ -5,6 +5,7 @@ import { type Api, ApiRequestError } from "../api.ts";
 import { Button, Card, colors, ErrorText, Field, Muted, Title } from "../components/ui.tsx";
 import { describeFields, formatTry, isTimeOfDay, parseDecimal, parseTryToMinor } from "../lib/forms.ts";
 import { BookingList } from "./BookingList.tsx";
+import { WalkScreen } from "./WalkScreen.tsx";
 
 const STATUS: Record<WalkerProfile["status"], { label: string; text: string; color: string }> = {
   pending: {
@@ -31,6 +32,7 @@ export function WalkerHome({ api }: { api: Api }) {
   const [profile, setProfile] = useState<WalkerProfile | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [walkId, setWalkId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -47,6 +49,8 @@ export function WalkerHome({ api }: { api: Api }) {
   if (profile === undefined) {
     return <Card>{error ? <ErrorText>{error}</ErrorText> : <Muted>Yükleniyor…</Muted>}</Card>;
   }
+
+  if (walkId) return <WalkScreen api={api} bookingId={walkId} onClose={() => setWalkId(null)} />;
 
   const canApply = !profile || profile.status === "pending" || profile.status === "rejected";
 
@@ -85,7 +89,9 @@ export function WalkerHome({ api }: { api: Api }) {
           }}
         />
       )}
-      {profile && profile.status !== "rejected" && <BookingList api={api} view="walker" />}
+      {profile && profile.status !== "rejected" && (
+        <BookingList api={api} view="walker" onOpenWalk={setWalkId} />
+      )}
       {profile && (
         <AvailabilityEditor api={api} slots={profile.availability} onSaved={(p) => setProfile(p)} />
       )}

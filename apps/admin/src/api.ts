@@ -1,9 +1,13 @@
 import type {
   AdminApplication,
   AdminApplicationList,
+  AdminCase,
+  AdminCaseList,
   ApiError,
   ApplicationDecision,
   AuthResponse,
+  CaseActionRequest,
+  InterruptBookingRequest,
   WalkerStatus,
 } from "@patiyol/contracts";
 
@@ -66,5 +70,14 @@ export const api = {
     send<AdminApplication>(`/admin/applications/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ decision, reason }),
+    }),
+  listCases: (status: "active" | "resolved" = "active") =>
+    send<AdminCaseList>(`/admin/cases?status=${status}`),
+  caseAction: (id: string, req: CaseActionRequest) =>
+    send<AdminCase>(`/admin/cases/${id}`, { method: "PATCH", body: JSON.stringify(req) }),
+  interruptWalk: (bookingId: string, req: InterruptBookingRequest) =>
+    send<{ status: string; caseId: string }>(`/bookings/${bookingId}/interrupt`, {
+      method: "POST",
+      body: JSON.stringify(req),
     }),
 };

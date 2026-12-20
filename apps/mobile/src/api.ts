@@ -3,14 +3,21 @@ import type {
   AuthResponse,
   Booking,
   BookingList,
+  Case,
+  ChatMessageList,
   CreateBookingRequest,
   CreateDogRequest,
   CreateQuoteRequest,
+  CreateSosRequest,
   Dog,
+  InterruptBookingRequest,
   NearbyResponse,
   PresenceResponse,
   PutAvailabilityRequest,
   Quote,
+  SendMessageRequest,
+  WalkEvent,
+  WalkEventList,
   WalkerApplicationRequest,
   WalkerProfile,
 } from "@patiyol/contracts";
@@ -72,6 +79,32 @@ export function createApi(baseUrl: string, store: SessionStore) {
     return body as T;
   }
 
+  /** Ham gövdeli istek (fotoğraf yükleme). */
+  async function sendRaw<T>(path: string, body: Blob, contentType: string, retry = true): Promise<T> {
+    const session = store.get();
+    let res: Response;
+    try {
+      res = await fetch(`${base}${path}`, {
+        method: "POST",
+        body,
+        headers: {
+          "content-type": contentType,
+          ...(session ? { authorization: `Bearer ${session.accessToken}` } : {}),
+        },
+      });
+    } catch {
+      throw new ApiRequestError(0, null);
+    }
+    if (res.status === 401 && retry && session) {
+      // Anahtarı yenilemek için hafif bir istek gönderilir, ardından yükleme bir kez tekrarlanır.
+      await send("/dogs").catch(() => null);
+      return sendRaw<T>(path, body, contentType, false);
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiRequestError(res.status, json as ApiError | null);
+    return json as T;
+  }
+
   const post = <T>(path: string, body: unknown, retry = true) =>
     send<T>(path, { method: "POST", body: JSON.stringify(body) }, retry);
 
@@ -116,6 +149,49 @@ export function createApi(baseUrl: string, store: SessionStore) {
     rejectBooking: (id: string, reason?: string) =>
       post<Booking>(`/bookings/${id}/reject`, reason ? { reason } : {}),
     cancelBooking: (id: string, reason: string) => post<Booking>(`/bookings/${id}/cancel`, { reason }),
+
+    // ---------- Yürüyüş (Aşama 4) ----------
+    baseUrl: baseUrl.replace(/\/$/, ""),
+    /** WebSocket kimliği için güncel erişim anahtarı. */
+    accessToken: () => store.get()?.accessToken ?? null,
+    userId: () => store.get()?.user.id ?? null,
+    /** Süresi dolmuş anahtarı yeniler (hafif bir istekle). */
+    refreshSession: () => send<unknown>("/dogs").then(() => store.get()?.accessToken ?? null),
+    getBooking: (id: string) => send<Booking>(`/bookings/${id}`),
+    startWalk: (id: string) => post<{ status: string }>(`/bookings/${id}/start`, {}),
+    completeWalk: (id: string) => post<{ status: string }>(`/bookings/${id}/complete`, {}),
+    reportNoShow: (id: string) => post<{ status: string }>(`/bookings/${id}/no-show`, {}),
+    interruptWalk: (id: string, req: InterruptBookingRequest) =>
+      post<{ status: string; caseId: string }>(`/bookings/${id}/interrupt`, req),
+    listEvents: (id: string, after = 0) => send<WalkEventList>(`/bookings/${id}/events?after=${after}`),
+    postEvents: (id: string, events: unknown[]) =>
+      post<{ events: WalkEvent[]; created: number }>(`/bookings/${id}/events`, { events }),
+    uploadPhoto: (id: string, clientEventId: string, recordedAt: string, data: Blob, contentType: string) =>
+      sendRaw<WalkEvent>(
+        `/bookings/${id}/photos?clientEventId=${encodeURIComponent(clientEventId)}&recordedAt=${encodeURIComponent(recordedAt)}`,
+        data,
+        contentType,
+      ),
+    /** Göreli dosya bağlantısını tam adrese çevirir. */
+    fileUrl: (path: string) => `${baseUrl.replace(/\/$/, "")}${path}`,
+    listMessages: (id: string, after = 0) => send<ChatMessageList>(`/bookings/${id}/messages?after=${after}`),
+    sendMessage: (id: string, req: SendMessageRequest) =>
+      post<{ message: ChatMessageList["messages"][number]; contactInfoWarning: boolean }>(
+        `/bookings/${id}/messages`,
+        req,
+      ),
+    listCases: (id: string) => send<{ cases: Case[] }>(`/bookings/${id}/cases`),
+    /** SOS. Yeniden denemelerde aynı anahtar gönderilir, ikinci kayıt açılmaz. */
+    openSos: (id: string, req: CreateSosRequest, idempotencyKey: string) =>
+      send<Case>(`/bookings/${id}/cases`, {
+        method: "POST",
+        body: JSON.stringify(req),
+        extraHeaders: { "idempotency-key": idempotencyKey },
+      }),
+    registerPushToken: (token: string, platform: "ios" | "android" | "web") =>
+      send<void>("/me/push-tokens", { method: "PUT", body: JSON.stringify({ token, platform }) }),
+    unregisterPushToken: (token: string) =>
+      send<void>("/me/push-tokens", { method: "DELETE", body: JSON.stringify({ token }) }),
   };
 }
 

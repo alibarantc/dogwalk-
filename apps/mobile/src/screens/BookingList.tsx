@@ -5,8 +5,20 @@ import type { Api } from "../api.ts";
 import { Button, Card, colors, ErrorText, Field, Muted, Title } from "../components/ui.tsx";
 import { BOOKING_STATUS_LABEL, formatRange, formatTry } from "../lib/forms.ts";
 
+/** Yürüyüş ekranının açılabildiği durumlar. */
+const WALK_STATUSES: Booking["status"][] = ["Accepted", "InProgress", "Completed", "Interrupted", "NoShow"];
+
 /** Sahip için "Rezervasyonlarım", gezdirici için "Talepler" listesi. */
-export function BookingList({ api, view: role }: { api: Api; view: "owner" | "walker" }) {
+export function BookingList({
+  api,
+  view: role,
+  onOpenWalk,
+}: {
+  api: Api;
+  view: "owner" | "walker";
+  /** Yürüyüş ekranını açar. Ekran listenin yerine bütün sayfada gösterilir. */
+  onOpenWalk: (bookingId: string) => void;
+}) {
   const [items, setItems] = useState<Booking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +44,7 @@ export function BookingList({ api, view: role }: { api: Api; view: "owner" | "wa
       {items?.length === 0 && <Muted>{role === "owner" ? "Henüz talep açmadın." : "Henüz talep yok."}</Muted>}
       <ErrorText>{error}</ErrorText>
       {items?.map((b) => (
-        <BookingRow key={b.id} api={api} booking={b} onChange={replace} />
+        <BookingRow key={b.id} api={api} booking={b} onChange={replace} onOpen={() => onOpenWalk(b.id)} />
       ))}
       <Button title="Yenile" variant="secondary" onPress={load} />
     </Card>
@@ -43,10 +55,12 @@ function BookingRow({
   api,
   booking: b,
   onChange,
+  onOpen,
 }: {
   api: Api;
   booking: Booking;
   onChange: (b: Booking) => void;
+  onOpen: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +122,13 @@ function BookingRow({
             />
           </View>
         </View>
+      )}
+      {b.viewerRole !== "candidate" && WALK_STATUSES.includes(b.status) && (
+        <Button
+          title={b.status === "InProgress" ? "Canlı yürüyüşü aç" : "Yürüyüş ekranını aç"}
+          variant={b.status === "InProgress" ? "primary" : "secondary"}
+          onPress={onOpen}
+        />
       )}
       {canCancel &&
         (cancelling ? (

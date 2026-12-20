@@ -5,7 +5,7 @@ Her aşama, aşağıdaki senaryo test edilince tamamlanır. Aşama 1, 2 ve 3 tam
 - [x] **1. Proje temeli ve doğrulama.** React Native, Node.js, PostgreSQL ve web panelini kur. Örnek hesap bir köpek eklesin ve gezdirici başvurusu yapsın. Profil yalnız yönetici onayından sonra aramada görünsün.
 - [x] **2. Planlı rezervasyon.** Bölge, takvim, ücret teklifi ve kabul akışını oluştur. Aynı gezdiriciye çakışan iki iş atanamadığını göster.
 - [x] **3. Hemen Gezdir.** Yakın adaylara bildirim gönder. Eşzamanlı iki kabulden yalnız biri başarılı olsun. Süresi dolan talep tekrar açılamasın.
-- [ ] **4. Yürüyüş ve iletişim.** Sohbet, GPS, aktivite, fotoğraf, SOS ve veteriner ekranlarını bağla. Bağlantı kesilip geri geldiğinde rota tamamlansın ve teslimle takip dursun.
+- [x] **4. Yürüyüş ve iletişim.** Sohbet, GPS, aktivite, fotoğraf, SOS ve veteriner ekranlarını bağla. Bağlantı kesilip geri geldiğinde rota tamamlansın ve teslimle takip dursun.
 - [ ] **5. Ödeme ve operasyon.** Önceki aşamalardaki test ödemesini iyzico test ortamına bağla. İptal, iade, itiraz, mükerrer bildirim ve hakediş senaryolarını doğrula.
 - [ ] **6. Pilot.** Değerlendirme, izinler, veri silme ve operasyon akışlarını iOS ve Android üzerinde sına. Ücret politikası ve sağlayıcı koşulları kesinleşince sınırlı pilot başlat.
 
