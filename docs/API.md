@@ -31,7 +31,7 @@ REST yollarının ortak öneki `/api/v1`. Tarihler saat dilimi içeren ISO 8601 
 }
 ```
 
-Başarıda `201` ile rezervasyon kimliği ve `Pending` döner. Planlı talepte `mode` değeri `scheduled` olur ve teklif seçilen gezdiriciyi ve saati içerir. Aynı anahtar ve içerikle tekrar gönderim aynı sonucu verir. Kapanmış talebe kabul isteği `409`, yetkisiz erişim `403` döndürür.
+Başarıda `201` ile rezervasyon kimliği ve `Pending` döner. Planlı talepte `mode` değeri `scheduled` olur ve teklif seçilen gezdiriciyi ve saati içerir. Aynı anahtar ve içerikle tekrar gönderim aynı sonucu verir. Provizyon alınamazsa `402` döner ve rezervasyon oluşmaz. Kapanmış talebe veya provizyonu geçersizleşmiş talebe kabul isteği `409`, yetkisiz erişim `403` döndürür.
 
 ## WebSocket
 

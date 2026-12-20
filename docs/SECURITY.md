@@ -13,5 +13,6 @@
 - Rol değişiminde ve her kaynak erişiminde sunucu yetkiyi yeniden denetler. Kullanıcı kendine yönetici rolü atayamaz.
 - Oturum yenileme anahtarları çıkışta iptal edilir. Yönetici kararları ve hassas verilere erişimler denetim kaydına yazılır.
 - Belge türü, toplama amacı, saklama süresi ve silme süreci yayından önce kararlaştırılır. Geliştirme ve demoda sentetik veri kullanılır.
+- KVKK aydınlatma metni, konum için ayrı açık rıza, VERBİS değerlendirmesi, yurt dışına aktarım şartları ve veri ihlali bildirim süreci yayından önce tamamlanır. Ayrıntılar README'deki [KVKK uyumu](../README.md#kvkk-uyumu) bölümündedir.
 - Mesajlarda telefon veya IBAN paylaşımı için uyarı tasarlanır. Bildirim önizlemelerinde adres, belge ve sağlık bilgileri gösterilmez.
 - SOS isteği yönetim paneline ulaşmadıysa uygulama başarı göstermemeli. Kullanıcıya tekrar deneme ve kayıtlı acil kişiyi arama seçenekleri sunulmalı.

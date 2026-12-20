@@ -32,9 +32,9 @@ PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş
 
 ### Örnek bir yürüyüş
 
-Deniz, köpeği Zeytin için yarın saat 09.00'da 45 dakikalık bir yürüyüş planlar. Zeytin'in yüksek sesten ürktüğünü profiline ekler. Bölgesinde hizmet veren Ece'nin takvimini ve ücretini inceleyip teklif ister.
+Deniz, köpeği Zeytin için yarın saat 09.00'da 45 dakikalık bir yürüyüş planlar. Zeytin'in yüksek sesten ürktüğünü profiline ekler. Bölgesinde hizmet veren Ece'nin takvimini ve saatlik ücretini inceler. Uygulama bu ücrete göre toplam tutarı hesaplar, Deniz tutarı onaylayıp Ece'ye talep gönderir.
 
-Ece, talepte yaklaşık bölgeyi, süreyi, yürüyüşle ilgili notları ve tahmini kazancını görür. Kabul ve ödeme kontrolü tamamlanınca teslim adresi açılır. Ece, Zeytin'i teslim aldığında yürüyüşü başlatır. Deniz, rotayı ve su molasını uygulamadan izler. Geri teslimden sonra konum paylaşımı durur, yürüyüş özeti açılır ve ödeme durumu ayrıca gösterilir.
+Deniz talebi gönderdiğinde ödeme tutarı kartında provizyona alınır. Ece, talepte yaklaşık bölgeyi, süreyi, yürüyüşle ilgili notları ve tahmini kazancını görür. Ece kabul edince teslim adresi açılır. Ece, Zeytin'i teslim aldığında yürüyüşü başlatır. Deniz, rotayı ve su molasını uygulamadan izler. Geri teslimden sonra konum paylaşımı durur, yürüyüş özeti açılır ve ödeme durumu ayrıca gösterilir.
 
 Aynı gün acil ihtiyaç doğarsa Deniz **Hemen Gezdir** seçeneğini kullanabilir. Bu akışta tek bir profilden yanıt beklemek yerine aynı koşulları kabul edebilecek yakın gezdiricilere davet gider.
 
@@ -62,7 +62,7 @@ Mobil uygulama iOS ve Android'de tek hesapla çalışacak. Mod değişimi, kulla
 1. Kullanıcı gezdirici modunda deneyimini, hizmet alanını, saatlik ücretini ve haftalık takvimini tanımlar.
 2. Başvuru incelemeye gönderilir. Gerekli belge türleri pilot öncesinde kesinleştirilecek.
 3. Yönetici gerekçeli onay veya ret verir. Ret alan kullanıcı eksik bilgileri düzelterek tekrar başvurabilir.
-4. Onaylı profil, arama için değerlendirilebilir. Ücretli iş kabulünde ödeme kaydının hazır olması ayrıca kontrol edilir.
+4. Onaylı profil, arama için değerlendirilebilir. Ücretli iş kabul edebilmek için gezdiricinin ödeme sağlayıcısında alt üye işyeri kaydının tamamlanmış olması gerekir (bkz. [Gezdiricinin ödeme kaydı](#odeme-kaydi)).
 5. Profil askıya alınırsa yeni davetler durur. Devam eden rezervasyonlar operasyon ekibinin incelemesine açılır.
 
 [Ekranlar ve alternatif durumlar →](docs/UI-UX.md)
@@ -101,13 +101,15 @@ Sunucu rezervasyonu bir veritabanı işlemi içinde kilitler. Talep hâlâ açı
 ```mermaid
 stateDiagram-v2
     [*] --> Pending
-    Pending --> Accepted : Kabul ve ödeme kontrolü
+    Pending --> Accepted : Kabul ve provizyon doğrulaması
     Pending --> Rejected : Planlı talep reddi
     Pending --> Expired : Yanıt süresi doldu
     Pending --> Cancelled : Sahip vazgeçti
     Accepted --> Cancelled : Başlamadan iptal
+    Accepted --> NoShow : Gezdirici bekleme süresinde gelmedi
     Accepted --> InProgress : Köpek teslim alındı
     InProgress --> Completed : Köpek geri verildi
+    InProgress --> Interrupted : Yürüyüş yarıda kesildi
 ```
 
 | Durum | Kullanıcıya gösterilen bilgi | Sunucunun sorumluluğu |
@@ -119,12 +121,16 @@ stateDiagram-v2
 | `Rejected` | Alternatif gezdiriciler | Planlı daveti kapat |
 | `Expired` | Yeniden arama seçenekleri | Geç gelen kabulleri reddet |
 | `Cancelled` | İptal gerekçesi ve varsa iade durumu | Takvimi serbest bırak, ödeme işlemini izle |
+| `NoShow` | Gezdiricinin gelmediği, tam iade ve yeniden arama seçeneği | Provizyonu kaldır veya iade et, gezdirici kaydına işle, takvimi serbest bırak |
+| `Interrupted` | Kesilme nedeni, son konum ve açılan olay kaydı | Takibi kapat, hakedişi incelemeye al, operasyon kaydı aç |
 
 **İstisnalar**
 
 - Gezdirici gecikirse taraflar sohbetten iletişim kurabilir. Teslim gerçekleşmeden yürüyüş başlamaz.
+- Planlanan başlangıçtan sonra bekleme süresi dolduğunda gezdirici hâlâ teslim almadıysa sahip "Gezdirici gelmedi" bildirebilir. Sahip bildirmezse arka plan işi rezervasyonu kendiliğinden `NoShow` durumuna alır. Bekleme süresi pilot öncesinde belirlenecek.
+- Köpek kaçarsa, yaralanırsa ya da yürüyüş başka bir nedenle sürdürülemezse gezdirici veya operasyon görevlisi yürüyüşü gerekçeyle sonlandırır. Rezervasyon `Interrupted` durumuna geçer, konum yayını durur ve otomatik olarak bir olay kaydı açılır. Ödeme ve hakediş kararı bu kayıt üzerinden verilir.
 - Planlanan süre dolduğunda köpek henüz teslim edilmediyse sayaç uyarı verir. Sistem yürüyüşü otomatik tamamlamaz.
-- Devam eden yürüyüşte sorun çıkarsa ayrı bir olay kaydı açılır. SOS, takibi durdurmaz.
+- Devam eden yürüyüşte sorun çıkarsa ayrı bir olay kaydı açılır. SOS tek başına takibi durdurmaz. Yürüyüş ancak açıkça sonlandırılırsa `Interrupted` olur.
 - Tamamlanan yürüyüşe itiraz edilebilir. Yürüyüş geçmişi korunur, ilgili hakediş incelemeye alınır.
 - Her taraf tamamlanan bir yürüyüş için karşı tarafa bir kez 1–5 puan verebilir. İptal edilmiş işler puanlamaya kapalıdır.
 
@@ -140,9 +146,24 @@ Türkiye pilotu için hedef entegrasyon **iyzico Pazaryeri**. Tahsilat zamanı, 
 
 1. Sunucu köpek, süre, bölge ve talep türüne bağlı bir teklif oluşturur. Sahip toplam tutarı ve iptal koşullarını görür.
 2. Onaylanan ücret, para birimi ve komisyon oranı rezervasyona kaydedilir. Gezdiricinin sonraki fiyat değişikliği eski teklifi etkilemez.
-3. Ödeme kontrolü tamamlanmadan kesin eşleşme gösterilmez. Sağlayıcı yanıtı gecikirse işlem beklemede kalır.
-4. Geri teslimle hakediş hesaplanır. Açık itiraz varsa dağıtım incelemeye alınır.
-5. Sağlayıcı sonucu doğrulanınca gezdiricinin kazanç ekranı güncellenir. Kazanılan, bekleyen ve ödenen tutarlar ayrı gösterilir.
+3. **Provizyon talep anında alınır.** Sahip teklifi onaylayıp talebi gönderdiğinde (`POST /bookings`) tutar kartta bloke edilir. Provizyon başarısız olursa rezervasyon oluşturulmaz ve sahip ödeme ekranında kalır. Sağlayıcı yanıtı gecikirse talep gezdiricilere gönderilmez, işlem beklemede kalır.
+4. Gezdiriciye yalnız provizyonu başarılı talepler gider. Böylece Hemen Gezdir'de kabul anında sahibin uygulamada olması gerekmez. Kabulde sunucu provizyonun hâlâ geçerli olduğunu doğrular. Geçerli değilse kabul `409` ile reddedilir, talep kapanır ve sahibe yeniden ödeme sunulur.
+5. Talep reddedilir, süresi dolar, iptal edilir veya `NoShow` olursa provizyon kaldırılır. Tahsilat yalnız `Completed` sonrasında kesinleşir. `Interrupted` durumundaki tutar olay kaydının sonucuna göre işlenir.
+6. Geri teslimle hakediş hesaplanır. Açık itiraz varsa dağıtım incelemeye alınır.
+7. Sağlayıcı sonucu doğrulanınca gezdiricinin kazanç ekranı güncellenir. Kazanılan, bekleyen ve ödenen tutarlar ayrı gösterilir.
+
+Provizyonun geçerlilik süresi planlı yürüyüşlerde önemlidir. Birkaç gün sonrası için açılan taleplerde provizyonun yürüyüşe kadar geçerli kalıp kalmayacağı ve gerekirse yenilenmesi iyzico ile doğrulanacak.
+
+<a id="odeme-kaydi"></a>
+
+### Gezdiricinin ödeme kaydı
+
+iyzico Pazaryeri modelinde her gezdirici bir **alt üye işyeri** olarak tanımlanır. Hakediş aktarımı bu kayıt olmadan yapılamaz.
+
+- Bireysel gezdirici için ad soyad, T.C. kimlik numarası, iletişim bilgileri, adres ve kendi adına kayıtlı IBAN gerekir. Şahıs şirketi veya şirket olarak çalışan gezdiriciden ayrıca vergi dairesi ve vergi numarası istenir.
+- Gezdiricinin elde ettiği gelirin vergilendirilmesi kendi sorumluluğundadır. Platform, kazanç dökümünü ve dönemsel özetleri sağlar. Platformun komisyon gelirine kesilecek fatura ayrıca planlanır.
+- Kimlik ve IBAN bilgileri sağlayıcıya iletilir, PawWalk sunucusunda yalnız sağlayıcı referansı ve gerekli son haneler saklanır.
+- Gerekli alanlar ve bireysel alt üye işyeri koşulları sağlayıcıyla doğrulanacak.
 
 ### 45 dakikalık örnek hesap
 
@@ -246,7 +267,7 @@ erDiagram
 - **Zaman** — Gerçekleşen işler ve planlanan başlangıçlar `timestamptz` olarak saklanır. Haftalık müsaitlik yerel saat dilimiyle yorumlanır. Zaman aralıklarında başlangıç dahil, bitiş hariç tutulur.
 - **Çakışma** — Kabul edilmiş ve devam eden işler için köpek ve gezdirici bazında ayrı PostgreSQL dışlama kısıtları önerilir. Geciken aktif teslim, planlanan bitiş geçmiş olsa bile yeni yürüyüşün başlamasını engeller.
 
-[Ayrıntılı veri modeli →](docs/DATABASE.md)
+[Veri modeli başvuru belgesi →](docs/DATABASE.md)
 
 <a id="api"></a>
 
@@ -305,6 +326,7 @@ Planlı rezervasyonda `mode` değeri `scheduled` olur. Teklif seçilen gezdirici
 | Yanıt | Örnek neden | İstemci davranışı |
 | --- | --- | --- |
 | `401` | Oturum süresi doldu | Oturumu yenile veya giriş ekranına yönlendir |
+| `402` | Talep oluşturulurken provizyon alınamadı | Ödeme ekranında kal, başka kart öner |
 | `403` | Başkasının rezervasyonuna erişim | Özel içeriği gösterme |
 | `409` | Davet kapandı veya saat doldu | Güncel durumu al ve alternatif sun |
 | `422` | Geçersiz süre veya eksik alan | Hatalı alanı işaretle |
@@ -351,6 +373,22 @@ Gezdirici su, tuvalet, oyun, not ve fotoğraf ekleyebilir. Bunlar zaman çizelge
 - Kullanıcı arayüzünde bir düğmenin gizlenmesi yeterli değildir. API ve WebSocket ilgili kayıt için yetkiyi ayrı ayrı denetler.
 - Testler sentetik hesaplar ve örnek konumlarla yürütülür. Ham kart bilgileri, erişim anahtarları ve özel belgeler depoya veya uygulama günlüklerine yazılmaz.
 
+### KVKK uyumu
+
+PawWalk, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu olacaktır. Canlı konum, ev adresi, kimlik belgeleri, IBAN ve sohbetler kişisel veridir. Yayından önce aşağıdakiler tamamlanmalıdır.
+
+| Konu | Yapılacak iş |
+| --- | --- |
+| Aydınlatma metni | Kayıt ekranında hangi verinin hangi amaçla, ne kadar süre işlendiği ve kimlere aktarıldığı gösterilir |
+| Açık rıza | Konum izni ve pazarlama iletileri gibi hizmetin zorunlu parçası olmayan işlemler için ayrı ve geri alınabilir rıza alınır |
+| VERBİS | Kayıt yükümlülüğü değerlendirilir, gerekiyorsa pilot öncesinde kayıt yapılır |
+| Yurt dışına aktarım | Bulut, harita, bildirim ve dosya sağlayıcılarının sunucu konumu belirlenir. Veri yurt dışına çıkıyorsa kanunun aktarım şartları karşılanır |
+| Saklama ve imha | Rota, sohbet, belge ve fotoğraflar için saklama süreleri ve imha süreci kişisel veri saklama ve imha politikasında yazılır |
+| İlgili kişi başvuruları | Kullanıcının verisine erişim, düzeltme ve silme talepleri için uygulama içi yol ve yanıt süreci tanımlanır |
+| Veri ihlali | İhlal durumunda Kurul'a ve ilgili kişilere bildirim süreci ve sorumlusu belirlenir |
+
+Köpeğe ait sağlık notları kişisel veri değildir. Ancak bu notlar sahibin iletişim bilgileriyle birlikte tutulduğu için aynı erişim kurallarına tabidir. Metinler ve süreçler yayından önce hukuki danışmanla gözden geçirilecek.
+
 [Gizlilik kontrolleri ve kabul testleri →](docs/SECURITY.md)
 
 <a id="yonetim"></a>
@@ -382,16 +420,13 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak planlandı. Aç
 | Yol | İçerik |
 | --- | --- |
 | [README.md](README.md) | Ürün kapsamı ve uçtan uca teknik tasarım |
-| [docs/](docs/) | Sekiz konuya ayrılmış başvuru belgeleri |
+| [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri |
 | [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar |
 
-Belgeleri yerel olarak incelemek için Git ve depoya okuma erişimi yeterlidir.
+Belgeleri yerel olarak incelemek için depoyu klonlamak yeterlidir.
 
 ```bash
 git clone https://github.com/alibarantc/dogwalk-.git
-cd dogwalk-
-git status
-git ls-files
 ```
 
 ### Önerilen proje yerleşimi
@@ -436,6 +471,9 @@ Aşağıdaki senaryolar planlanan testlerdir. Geçen test sonucu olarak yorumlan
 | T11 | İade sağlayıcıda başarısız olur | İade tamamlandı görünmez, takip kaydı açılır |
 | T12 | SOS gönderilirken ağ kesilir | Başarı gösterilmez, alternatif iletişim sunulur |
 | T13 | Aynı kişi ikinci kez puan verir | İkinci değerlendirme oluşturulmaz |
+| T14 | Sahibin kartında provizyon başarısız olur | Rezervasyon oluşmaz, gezdiricilere davet gitmez |
+| T15 | Gezdirici bekleme süresi dolana kadar gelmez | Rezervasyon `NoShow` olur, provizyon kaldırılır |
+| T16 | Yürüyüş köpek kaçtığı için sonlandırılır | Rezervasyon `Interrupted` olur, konum yayını durur, olay kaydı açılır |
 
 Fiyat ve durum kuralları birim testleriyle, çakışma ve tekrar gönderim senaryoları gerçek PostgreSQL üzerinde entegrasyon testleriyle sınanacak. Konum izinleri, ekran kilidi, arka planda takip ve ağ geçişleri iOS ve Android cihazlarda ayrıca denenecek.
 
@@ -473,14 +511,18 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 ### Pilot öncesinde karara bağlanacaklar
 
 - **Ticari koşullar** — Komisyon oranı, minimum ücret, anlık fiyat formülü, yuvarlama, iptal kesintileri ve aktarım takvimi.
-- **Eşleştirme** — Davet süresi, aday sayısı, yürüyüşler arası ulaşım payı ve pilot hizmet bölgesi.
+- **Eşleştirme** — Davet süresi, aday sayısı, yürüyüşler arası ulaşım payı, `NoShow` bekleme süresi ve pilot hizmet bölgesi.
 - **Operasyon** — Başvuru belgeleri, değerlendirme ölçütleri, destek saatleri, acil bildirim sorumluları ve itiraz süresi.
-- **Veri yönetimi** — Rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
+- **Sigorta ve sorumluluk** — Köpeğin kaçması, yaralanması veya üçüncü kişiye ya da başka bir hayvana zarar vermesi durumunda sorumluluğun sahip, gezdirici ve platform arasında nasıl paylaşılacağı. Platform genelinde bir sorumluluk sigortası mı yapılacağı yoksa gezdiriciden kendi sigortası mı isteneceği. Veteriner masraflarının kim tarafından ve hangi üst sınırla karşılanacağı. Bu kurallar kullanım koşullarına yazılmalı ve kayıtta onaylatılmalıdır.
+- **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
+- **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
 - **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları, web paneli teknolojisi ve mobil konum örnekleme aralığı.
 
 <a id="belgeler"></a>
 
 ## Belge dizini
+
+**Tek kaynak bu README'dir.** docs/ altındaki belgeler, ilgili konuda çalışırken hızlı başvuru için kısa özetlerdir. Bir kural değiştiğinde önce README, ardından ilgili belge güncellenir. İkisi çelişirse README geçerlidir.
 
 | Belge | Ne zaman kullanılmalı? |
 | --- | --- |

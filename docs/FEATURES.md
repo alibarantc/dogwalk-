@@ -21,11 +21,13 @@ Her iki akışta da sunucu kabul anında uygunluğu tekrar kontrol eder. Süre d
 
 | Başlangıç | Olay | Sonuç |
 | --- | --- | --- |
-| Pending | Geçerli kabul ve ödeme kontrolü | Accepted |
+| Pending | Geçerli kabul ve provizyon doğrulaması | Accepted |
 | Pending | Planlı talep reddi / süre sonu / sahip iptali | Rejected / Expired / Cancelled |
 | Accepted | Teslim alma / başlangıç öncesi iptal | InProgress / Cancelled |
+| Accepted | Gezdirici bekleme süresinde gelmedi | NoShow |
 | InProgress | Köpeğin geri teslimi | Completed |
+| InProgress | Yürüyüş gerekçeyle sonlandırıldı (köpek kaçtı, yaralandı vb.) | Interrupted |
 
-Anlık talepte tek adayın reddi yalnız o daveti kapatır. İtiraz ve SOS ayrı kayıtlardır. SOS açılması konum paylaşımını kesmez. Yalnız tamamlanan rezervasyonun tarafları birbirine birer kez 1–5 puan verebilir.
+Rezervasyon yalnız provizyon başarılı olduğunda oluşur. Anlık talepte tek adayın reddi yalnız o daveti kapatır. İtiraz ve SOS ayrı kayıtlardır. SOS açılması konum paylaşımını kesmez. `Interrupted` geçişi otomatik olarak bir olay kaydı açar. Yalnız tamamlanan rezervasyonun tarafları birbirine birer kez 1–5 puan verebilir.
 
-Yanıt süreleri, iptal kesintileri ve anlık fiyat formülü pilot öncesinde belirlenecek.
+Yanıt süreleri, `NoShow` bekleme süresi, iptal kesintileri ve anlık fiyat formülü pilot öncesinde belirlenecek.
