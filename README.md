@@ -587,6 +587,7 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 - **Sigorta ve sorumluluk** — Köpeğin kaçması, yaralanması veya üçüncü kişiye ya da başka bir hayvana zarar vermesi durumunda sorumluluğun sahip, gezdirici ve platform arasında nasıl paylaşılacağı. Platform genelinde bir sorumluluk sigortası mı yapılacağı yoksa gezdiriciden kendi sigortası mı isteneceği. Veteriner masraflarının kim tarafından ve hangi üst sınırla karşılanacağı. Bu kurallar kullanım koşullarına yazılmalı ve kayıtta onaylatılmalıdır.
 - **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
 - **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
+- **Ürün adı** — PawWalk çalışma adıdır ve değişecek. Uygulamalardaki ad [brand.ts](packages/contracts/src/brand.ts) içinde tek yerde tutulur. Ad kesinleşince bu dosya, `apps/mobile/app.json` (uygulama adı, paket kimlikleri), panelin `index.html` başlığı ve belgeler güncellenecek. Mağazaya yüklendikten sonra paket kimliği değiştirilemeyeceği için ad yayından önce kesinleşmeli.
 - **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları ve mobil konum örnekleme aralığı.
 
 <a id="belgeler"></a>

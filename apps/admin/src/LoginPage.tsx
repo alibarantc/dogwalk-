@@ -1,4 +1,4 @@
-import type { AuthResponse } from "@pawwalk/contracts";
+import { type AuthResponse, BRAND } from "@pawwalk/contracts";
 import { type FormEvent, useState } from "react";
 import { api } from "./api.ts";
 
@@ -30,7 +30,9 @@ export function LoginPage({ onLogin }: { onLogin: (s: AuthResponse) => void }) {
   return (
     <main className="login">
       <form onSubmit={submit} className="card">
-        <h1>🐾 PawWalk Yönetim</h1>
+        <h1>
+          {BRAND.emoji} {BRAND.name} Yönetim
+        </h1>
         <label>
           E-posta
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

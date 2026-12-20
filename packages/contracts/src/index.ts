@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 
+export { BRAND } from "./brand.ts";
+
 // ---------- Ortak ----------
 
 export const ApiErrorSchema = z.object({
