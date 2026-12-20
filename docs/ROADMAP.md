@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-Her aşama, aşağıdaki senaryo test edilince tamamlanır. Aşama 1 devam ediyor: API tarafı tamamlandı, yönetim paneli ve mobil uygulama sırada. Ayrıntılı ilerleme [README'de](../README.md#baslangic).
+Her aşama, aşağıdaki senaryo test edilince tamamlanır. Aşama 1 devam ediyor: API ve yönetim paneli tamamlandı, mobil uygulama sırada. Ayrıntılı ilerleme [README'de](../README.md#baslangic).
 
 - [ ] **1. Proje temeli ve doğrulama.** React Native, Node.js, PostgreSQL ve web panelini kur. Örnek hesap bir köpek eklesin ve gezdirici başvurusu yapsın. Profil yalnız yönetici onayından sonra aramada görünsün.
 - [ ] **2. Planlı rezervasyon.** Bölge, takvim, ücret teklifi ve kabul akışını oluştur. Aynı gezdiriciye çakışan iki iş atanamadığını göster.

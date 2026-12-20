@@ -29,4 +29,4 @@ flowchart TD
 2. Atama ile bildirim işini birlikte kaydeder. İşlem tamamlanınca çalışan süreç diğer adaylara talebin kapandığını bildirir. Harici servis çağrıları kilit dışında yapılır.
 3. Yürüyüşte sunucu konum olaylarını kaydeder ve yalnız yetkili abonelere iletir. Yeniden bağlanan istemci eksik olayları son sıra numarasından itibaren ister.
 
-Harita, bildirim, özel depolama sağlayıcıları ve yönetim panelinin arayüz kütüphanesi henüz seçilmedi.
+Yönetim paneli React ve Vite ile yazıldı, ayrı bir arayüz kütüphanesi kullanılmıyor. Harita, bildirim ve özel depolama sağlayıcıları henüz seçilmedi.
