@@ -1,6 +1,6 @@
 # PostgreSQL veri modeli
 
-Önerilen çekirdek ilişkiler aşağıda. Diyagramda gezdirici ataması kabul anına kadar boş kalabilir.
+Önerilen çekirdek ilişkiler aşağıda. Aşama 1 tabloları [0001_foundation.sql](../apps/api/migrations/0001_foundation.sql) ile oluşturuldu. Migration dosyaları `apps/api/migrations` altında `NNNN_ad.sql` biçiminde sürümlenir ve `pnpm --filter @pawwalk/api migrate` ile bir kez uygulanır. Diyagramda gezdirici ataması kabul anına kadar boş kalabilir.
 
 ```mermaid
 erDiagram

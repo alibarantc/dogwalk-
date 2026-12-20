@@ -2,7 +2,7 @@
 
 PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Tasarım aşaması.** Depoda ürün gereksinimleri, mimari kararlar ve geliştirme planı bulunuyor. Mobil uygulama, API, yönetim paneli ve ödeme entegrasyonu henüz geliştirilmedi. Aşağıdaki akışlar ilk sürümün hedeflerini anlatır.
+> **Durum — Aşama 1 geliştiriliyor.** API'nin ilk bölümü çalışıyor: hesaplar, köpek profilleri, gezdirici başvurusu, yönetici kararı ve yakındaki gezdirici araması. Yönetim paneli, mobil uygulama, rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -229,7 +229,7 @@ flowchart TD
 
 ## 07 · Veri modeli
 
-Aşağıdaki diyagram temel ilişkileri gösterir. Alan adları ve tablolar öneridir. Henüz migration dosyası bulunmuyor.
+Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları (`users`, `user_roles`, `refresh_tokens`, `dogs`, `walkers`, `availabilities`, `walker_decisions`) [ilk migration](apps/api/migrations/0001_foundation.sql) ile oluşturuldu. Diğer tablolar ve alan adları hâlâ öneridir.
 
 ```mermaid
 erDiagram
@@ -273,15 +273,18 @@ erDiagram
 
 ## 08 · REST sözleşmesi
 
-Önerilen ortak yol `/api/v1`. Aşağıdaki uç noktalar taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
+Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç noktaları Aşama 1'de uygulandı. Diğerleri taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
 
 | Yöntem | Yol | İşlem |
 | --- | --- | --- |
 | POST | `/auth/register`, `/auth/login`, `/auth/refresh` | Hesap oluştur, oturum aç veya yenile |
 | GET / POST | `/dogs` | Köpekleri listele veya yeni profil ekle |
-| POST | `/walkers/applications` | Gezdirici başvurusu yap |
+| GET | `/dogs/{id}` | Köpek profilini getir (yalnız sahibi) |
+| POST | `/walkers/applications` | Gezdirici başvurusu yap veya reddedilen başvuruyu yeniden gönder |
+| GET | `/walkers/me` | Kendi gezdirici profilini, durumunu ve son karar gerekçesini getir |
 | PUT | `/walkers/me/availability` | Takvimi güncelle |
-| PATCH | `/admin/applications/{id}` | Başvuruya gerekçeli karar ver |
+| GET | `/admin/applications?status=`, `/admin/applications/{id}` | Başvuruları ve karar geçmişini listele |
+| PATCH | `/admin/applications/{id}` | Başvuruya gerekçeli karar ver (`approve`, `reject`, `suspend`) |
 | GET | `/walkers/nearby` | Konum, başlangıç ve süreye göre ara |
 | POST | `/quotes` | Geçerlilik süresi olan teklif al |
 | POST | `/bookings` | Teklifi onaylayarak talep oluştur |
@@ -417,38 +420,70 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak planlandı. Aç
 
 ### Bugün depoda ne var?
 
-| Yol | İçerik |
-| --- | --- |
-| [README.md](README.md) | Ürün kapsamı ve uçtan uca teknik tasarım |
-| [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri |
-| [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar |
+| Yol | İçerik | Durum |
+| --- | --- | --- |
+| [apps/api](apps/api) | Node.js API (Fastify), sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1 uç noktaları çalışıyor |
+| [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1 şemaları |
+| `apps/admin` | Web yönetim paneli | Henüz yok |
+| `apps/mobile` | React Native uygulaması | Henüz yok |
+| [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri | — |
+| [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar | — |
 
-Belgeleri yerel olarak incelemek için depoyu klonlamak yeterlidir.
+### Yerel kurulum
+
+Gerekenler: Node.js 22.18 veya üzeri ([.nvmrc](.nvmrc)), pnpm 10 ve PostGIS eklentili PostgreSQL 16. Veritabanı için Docker kullanılabilir.
 
 ```bash
 git clone https://github.com/alibarantc/dogwalk-.git
+cd dogwalk-
+pnpm install
+docker compose up -d db          # PostgreSQL 16 + PostGIS, test veritabanı da oluşturulur
+
+cp apps/api/.env.example apps/api/.env
+export $(grep -v '^#' apps/api/.env | xargs)
+pnpm --filter @pawwalk/api migrate
+pnpm --filter @pawwalk/api seed  # sentetik hesaplar, şifre: pawwalk-demo-123
+pnpm --filter @pawwalk/api dev   # http://localhost:3000
 ```
 
-### Önerilen proje yerleşimi
+Yönetici yetkisi uygulamadan verilemez. Kayıtlı bir hesaba sunucu tarafında verilir:
 
-| Henüz oluşturulmamış yol | İlk içerik |
-| --- | --- |
-| `apps/mobile` | React Native uygulaması, oturum ve mod seçimi |
-| `apps/admin` | Başvuru listesi ve karar ekranı |
-| `apps/api` | Node.js API, migration dosyaları ve entegrasyon testleri |
-| `packages/contracts` | İstek, yanıt ve olay tipleri |
+```bash
+pnpm --filter @pawwalk/api grant-admin kisi@example.com
+```
+
+Kontroller:
+
+```bash
+pnpm lint        # Biome
+pnpm typecheck   # TypeScript
+pnpm test        # gerçek PostgreSQL üzerinde entegrasyon testleri (pawwalk_test veritabanı)
+```
+
+Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çalıştırmada sıfırlar. Varsayılan `postgres://pawwalk:pawwalk@localhost:5432/pawwalk_test` adresidir. Aynı kontroller her PR'da [GitHub Actions](.github/workflows/ci.yml) ile çalışır.
+
+### Aşama 1 ilerlemesi
 
 **İlk çalışır senaryo** bir gezdirici başvurusunun yönetim panelinden onaylanması ve mobil aramada görünmesidir.
 
-- [ ] Node.js sürümünü, paket yöneticisini ve mobil geliştirme ortamını seçip sürümleri sabitle.
-- [ ] Yerel PostgreSQL ortamını, ilk migration dosyasını ve sentetik test verilerini hazırla.
-- [ ] Sahip, gezdirici ve yönetici için ayrı test oturumları oluştur.
-- [ ] Bekleyen profilin arama sonuçlarında görünmediğini doğrula.
-- [ ] Panelde başvuruyu onayla. Uygun bölgede arama yapıldığında profilin görünmesini doğrula.
-- [ ] Profili askıya al. Aynı aramada görünmediğini ve yeni davet alamadığını kontrol et.
-- [ ] Temiz bir kopyada bağımlılık kurulumu, migration, başlatma ve test komutlarını çalıştırıp buraya ekle.
+- [x] Node.js sürümünü ve paket yöneticisini seçip sabitle (Node.js 22, pnpm 10).
+- [ ] Mobil geliştirme ortamını seç ve sürümleri sabitle.
+- [x] Yerel PostgreSQL ortamını, ilk migration dosyasını ve sentetik test verilerini hazırla.
+- [x] Sahip, gezdirici ve yönetici için ayrı test oturumları oluştur.
+- [x] Bekleyen profilin arama sonuçlarında görünmediğini doğrula (API testi).
+- [x] Başvuru onaylanınca uygun bölgedeki aramada profilin göründüğünü doğrula (API testi). Panel ekranı henüz yok.
+- [x] Profili askıya al, aynı aramada görünmediğini kontrol et (API testi). Davet akışı Aşama 3'te eklenecek.
+- [x] Temiz bir kopyada bağımlılık kurulumu, migration, başlatma ve test komutlarını çalıştırıp buraya ekle.
+- [ ] Yönetim panelinde başvuru listesi ve karar ekranı.
+- [ ] Mobil uygulamada oturum, mod seçimi, köpek profili, başvuru ve arama.
 
-Henüz paket manifesti ve çalıştırma betiği bulunmadığından kurulum komutları bu aşamada yalnız depo incelemesini kapsar.
+### Aşama 1'de verilen uygulama kararları
+
+- **Kimlik** — Kısa ömürlü erişim anahtarı (15 dakika, JWT) ve tek kullanımlık yenileme anahtarı (30 gün). Kullanılmış bir yenileme anahtarı tekrar gelirse hesabın tüm yenileme anahtarları kapatılır. Rol ve hesap durumu her istekte veritabanından okunur.
+- **Roller** — Her hesap köpek sahibi olarak açılır. Gezdirici modu bir rol değil, başvuru durumudur (`pending`, `approved`, `rejected`, `suspended`). Yönetici rolü yalnız sunucu betiğiyle verilir. Yönetici kendi başvurusuna karar veremez.
+- **Başvuru kararları** — Her karar gerekçe ister ve kimin verdiğiyle `walker_decisions` tablosuna yazılır. Reddedilen başvuru düzeltilip yeniden gönderilebilir. Askıya alınan profil yeniden onaylanabilir.
+- **Müsaitlik** — Haftalık aralıklar gezdiricinin saat diliminde yorumlanır. Başlangıç dahil, bitiş hariçtir. Gece yarısına kadar süren aralık `24:00` ile yazılır. Gece yarısını aşan aralık iki güne bölünerek tanımlanır.
+- **Arama sonucu** — Gezdiricinin merkezi yerine 0,5 km'ye yuvarlanmış yaklaşık mesafe döner. Sıralama şimdilik yalnız mesafeye göredir, değerlendirme ölçütleri Aşama 6'da eklenecek. Rezervasyon çakışması kontrolü Aşama 2'de rezervasyon tablosuyla eklenecek.
 
 <a id="test"></a>
 
