@@ -1,6 +1,6 @@
 # PostgreSQL veri modeli
 
-Önerilen çekirdek ilişkiler aşağıda. Aşama 1 tabloları [0001_foundation.sql](../apps/api/migrations/0001_foundation.sql) ile oluşturuldu. Migration dosyaları `apps/api/migrations` altında `NNNN_ad.sql` biçiminde sürümlenir ve `pnpm --filter @pawwalk/api migrate` ile bir kez uygulanır. Diyagramda gezdirici ataması kabul anına kadar boş kalabilir.
+Önerilen çekirdek ilişkiler aşağıda. Aşama 1 tabloları [0001_foundation.sql](../apps/api/migrations/0001_foundation.sql), rezervasyon tabloları [0002_scheduled_bookings.sql](../apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Çakışma kısıtları `bookings_walker_no_overlap` ve `bookings_dog_no_overlap` adlarıyla uygulandı. Migration dosyaları `apps/api/migrations` altında `NNNN_ad.sql` biçiminde sürümlenir ve `pnpm --filter @pawwalk/api migrate` ile bir kez uygulanır. Diyagramda gezdirici ataması kabul anına kadar boş kalabilir.
 
 ```mermaid
 erDiagram

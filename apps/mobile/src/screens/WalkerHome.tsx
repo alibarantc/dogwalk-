@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { type Api, ApiRequestError } from "../api.ts";
 import { Button, Card, colors, ErrorText, Field, Muted, Title } from "../components/ui.tsx";
 import { describeFields, formatTry, isTimeOfDay, parseDecimal, parseTryToMinor } from "../lib/forms.ts";
+import { BookingList } from "./BookingList.tsx";
 
 const STATUS: Record<WalkerProfile["status"], { label: string; text: string; color: string }> = {
   pending: {
@@ -83,6 +84,7 @@ export function WalkerHome({ api }: { api: Api }) {
           }}
         />
       )}
+      {profile && profile.status !== "rejected" && <BookingList api={api} view="walker" />}
       {profile && (
         <AvailabilityEditor api={api} slots={profile.availability} onSaved={(p) => setProfile(p)} />
       )}

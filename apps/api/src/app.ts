@@ -4,10 +4,13 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { forbidden, HttpError, unauthorized } from "./lib/errors.ts";
+import { type PaymentProvider, SimulatedPaymentProvider } from "./lib/payments.ts";
 import { TokenService } from "./lib/tokens.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { bookingRoutes } from "./routes/bookings.ts";
 import { dogRoutes } from "./routes/dogs.ts";
+import { quoteRoutes } from "./routes/quotes.ts";
 import { walkerRoutes } from "./routes/walkers.ts";
 
 export interface AuthUser {
@@ -20,12 +23,18 @@ declare module "fastify" {
     db: Db;
     config: Config;
     tokens: TokenService;
+    payments: PaymentProvider;
     authenticate: (req: FastifyRequest) => Promise<AuthUser>;
     requireRole: (req: FastifyRequest, role: Role) => Promise<AuthUser>;
   }
 }
 
-export async function buildApp(opts: { db: Db; config: Config; logger?: boolean }): Promise<FastifyInstance> {
+export async function buildApp(opts: {
+  db: Db;
+  config: Config;
+  payments?: PaymentProvider;
+  logger?: boolean;
+}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger
       ? { redact: ["req.headers.authorization", "req.body.password", "req.body.refreshToken"] }
@@ -34,6 +43,7 @@ export async function buildApp(opts: { db: Db; config: Config; logger?: boolean 
 
   app.decorate("db", opts.db);
   app.decorate("config", opts.config);
+  app.decorate("payments", opts.payments ?? new SimulatedPaymentProvider());
   app.decorate("tokens", new TokenService(opts.config.jwtSecret, opts.config.accessTokenTtlSeconds));
 
   // Kimlik her istekte doğrulanır. Rol ve hesap durumu veritabanından okunur,
@@ -95,6 +105,8 @@ export async function buildApp(opts: { db: Db; config: Config; logger?: boolean 
       await api.register(dogRoutes, { prefix: "/dogs" });
       await api.register(walkerRoutes, { prefix: "/walkers" });
       await api.register(adminRoutes, { prefix: "/admin" });
+      await api.register(quoteRoutes, { prefix: "/quotes" });
+      await api.register(bookingRoutes, { prefix: "/bookings" });
     },
     { prefix: "/api/v1" },
   );

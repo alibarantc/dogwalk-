@@ -198,3 +198,110 @@ export const AdminApplicationListSchema = z.object({
   applications: z.array(AdminApplicationSchema),
 });
 export type AdminApplicationList = z.infer<typeof AdminApplicationListSchema>;
+
+// ---------- Teklif ve rezervasyon (Aşama 2) ----------
+
+export const BookingStatusSchema = z.enum([
+  "Pending",
+  "Accepted",
+  "Rejected",
+  "Expired",
+  "Cancelled",
+  "NoShow",
+  "InProgress",
+  "Completed",
+  "Interrupted",
+]);
+export type BookingStatus = z.infer<typeof BookingStatusSchema>;
+
+export const PriceSchema = z.object({
+  amountMinor: z.number().int(),
+  currency: z.literal("TRY"),
+});
+export type Price = z.infer<typeof PriceSchema>;
+
+export const CreateQuoteRequestSchema = z.object({
+  mode: z.literal("scheduled"),
+  dogId: z.uuid(),
+  walkerId: z.uuid(),
+  start: z.iso.datetime({ offset: true }),
+  durationMinutes: z.number().int().min(15).max(240),
+  meetingPoint: PointSchema,
+  /** Kesin adres yalnız kabulden sonra atanan gezdiriciye gösterilir. */
+  meetingAddress: z.string().trim().min(5).max(300),
+});
+export type CreateQuoteRequest = z.infer<typeof CreateQuoteRequestSchema>;
+
+export const QuoteSchema = z.object({
+  id: z.string(),
+  mode: z.literal("scheduled"),
+  dogId: z.string(),
+  walkerId: z.string(),
+  start: z.string(),
+  end: z.string(),
+  durationMinutes: z.number().int(),
+  price: PriceSchema,
+  commissionBps: z.number().int(),
+  walkerAmountMinor: z.number().int(),
+  expiresAt: z.string(),
+});
+export type Quote = z.infer<typeof QuoteSchema>;
+
+/**
+ * Aşama 5'e kadar ödeme simüle edilir. Test yöntemleri:
+ * pm_test_ok (provizyon başarılı), pm_test_declined (kart reddi → 402).
+ */
+export const CreateBookingRequestSchema = z.object({
+  mode: z.literal("scheduled"),
+  dogId: z.uuid(),
+  quoteId: z.uuid(),
+  paymentMethodId: z.string().min(3).max(100),
+});
+export type CreateBookingRequest = z.infer<typeof CreateBookingRequestSchema>;
+
+export const BookingViewerRoleSchema = z.enum(["owner", "walker", "candidate"]);
+
+/** Rezervasyon özeti. Alanlar görüntüleyenin rolüne ve duruma göre filtrelenir. */
+export const BookingSchema = z.object({
+  id: z.string(),
+  mode: z.enum(["scheduled", "instant"]),
+  status: BookingStatusSchema,
+  viewerRole: BookingViewerRoleSchema,
+  start: z.string(),
+  end: z.string(),
+  durationMinutes: z.number().int(),
+  dog: z.object({
+    id: z.string(),
+    name: z.string(),
+    breed: z.string().nullable(),
+    energyLevel: EnergyLevelSchema.nullable(),
+    walkingNotes: z.string().nullable(),
+  }),
+  owner: z.object({ displayName: z.string() }),
+  walker: z.object({ id: z.string(), displayName: z.string() }).nullable(),
+  /** Adaya yalnız yaklaşık bölge (yaklaşık 1 km hassasiyet) gösterilir. */
+  approxArea: PointSchema,
+  /** Kesin buluşma noktası: sahip ve kabul etmiş gezdirici görür. */
+  meetingPoint: PointSchema.nullable(),
+  meetingAddress: z.string().nullable(),
+  price: PriceSchema,
+  /** Gezdiricinin tahmini kazancı. Sahip ve gezdirici görür. */
+  walkerAmountMinor: z.number().int(),
+  invitationExpiresAt: z.string().nullable(),
+  payment: z.object({ status: z.string() }).nullable(),
+  cancelReason: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Booking = z.infer<typeof BookingSchema>;
+
+export const BookingListSchema = z.object({ bookings: z.array(BookingSchema) });
+export type BookingList = z.infer<typeof BookingListSchema>;
+
+export const BookingActionReasonSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+export type BookingActionReason = z.infer<typeof BookingActionReasonSchema>;
+
+export const RejectBookingRequestSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});

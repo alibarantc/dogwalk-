@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isTimeOfDay, localDateTimeToIso, parseDecimal, parseTryToMinor, tomorrow } from "./forms.ts";
+import {
+  isTimeOfDay,
+  localDateTimeToIso,
+  newIdempotencyKey,
+  parseDecimal,
+  parseTryToMinor,
+  tomorrow,
+} from "./forms.ts";
 
 describe("form yardımcıları", () => {
   it("TL girişini kuruşa çevirir", () => {
@@ -33,5 +40,13 @@ describe("form yardımcıları", () => {
 
   it("yarının tarihini verir", () => {
     expect(tomorrow(new Date(2026, 11, 31, 15))).toBe("2027-01-01");
+  });
+
+  it("tekrar gönderim anahtarı sunucunun beklediği uzunlukta ve tekildir", () => {
+    const a = newIdempotencyKey();
+    const b = newIdempotencyKey();
+    expect(a).not.toBe(b);
+    expect(a.length).toBeGreaterThanOrEqual(8);
+    expect(a.length).toBeLessThanOrEqual(200);
   });
 });

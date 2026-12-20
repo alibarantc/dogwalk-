@@ -1,7 +1,9 @@
 import type { AuthResponse, WalkerApplicationRequest } from "@pawwalk/contracts";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
+import { DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
 import { createPool, type Db } from "../src/db.ts";
+import type { PaymentProvider } from "../src/lib/payments.ts";
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://pawwalk:pawwalk@localhost:5432/pawwalk_test";
@@ -11,7 +13,7 @@ export interface TestContext {
   db: Db;
 }
 
-export async function createTestContext(): Promise<TestContext> {
+export async function createTestContext(payments?: PaymentProvider): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
   const app = await buildApp({
     db,
@@ -22,14 +24,16 @@ export async function createTestContext(): Promise<TestContext> {
       corsOrigins: [],
       accessTokenTtlSeconds: 900,
       refreshTokenTtlDays: 30,
+      booking: DEFAULT_BOOKING_CONFIG,
     },
+    ...(payments ? { payments } : {}),
   });
   return { app, db };
 }
 
 export async function resetData(db: Db) {
   await db.query(
-    "TRUNCATE walker_decisions, availabilities, walkers, dogs, refresh_tokens, user_roles, users CASCADE",
+    "TRUNCATE idempotency_keys, payments, booking_transitions, invitations, bookings, quotes, walker_decisions, availabilities, walkers, dogs, refresh_tokens, user_roles, users CASCADE",
   );
 }
 

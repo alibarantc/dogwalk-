@@ -1,6 +1,6 @@
 # API sözleşmesi taslağı
 
-REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `/dogs`, `/walkers/applications`, `/walkers/me`, `/walkers/me/availability`, `/walkers/nearby` ve `/admin/applications`. Şemalar [packages/contracts](../packages/contracts/src/index.ts) içinde. Diğer yollar taslaktır. Tarihler saat dilimi içeren ISO 8601 biçiminde, fiyatlar kuruş cinsinden iletilir. Kullanıcı kimliği oturumdan alınır.
+REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `/dogs`, `/walkers/applications`, `/walkers/me`, `/walkers/me/availability`, `/walkers/nearby` ve `/admin/applications`. Aşama 2'de: `/quotes`, `/bookings`, `/bookings/{id}`, `/bookings/{id}/accept`, `/reject`, `/cancel`. Şemalar [packages/contracts](../packages/contracts/src/index.ts) içinde. Diğer yollar taslaktır. Tarihler saat dilimi içeren ISO 8601 biçiminde, fiyatlar kuruş cinsinden iletilir. Kullanıcı kimliği oturumdan alınır.
 
 | Yöntem ve yol | Amaç |
 | --- | --- |
@@ -11,7 +11,7 @@ REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `
 | `PATCH /admin/applications/{id}` | Gerekçeli onay, ret veya askı |
 | `GET /walkers/nearby` | Bölge, başlangıç ve süreye göre uygun profiller |
 | `POST /quotes`, `POST /bookings` | Fiyat teklifi al ve onaylanan teklifle talep aç |
-| `GET /bookings/{id}` | Yetkiye göre filtrelenmiş rezervasyon özeti |
+| `GET /bookings?role=owner\|walker`, `GET /bookings/{id}` | Yetkiye göre filtrelenmiş rezervasyon listesi ve özeti |
 | `POST /bookings/{id}/accept`, `POST /bookings/{id}/reject` | Davete yanıt |
 | `POST /bookings/{id}/cancel` | İptal gerekçesini kaydet |
 | `POST /bookings/{id}/start`, `POST /bookings/{id}/complete` | Teslim alma ve geri verme |
@@ -33,13 +33,14 @@ REST yollarının ortak öneki `/api/v1`. Aşama 1'de uygulananlar: `/auth/*`, `
 
 ```json
 {
-  "mode": "instant",
+  "mode": "scheduled",
   "dogId": "dog_12",
-  "quoteId": "quote_84"
+  "quoteId": "quote_84",
+  "paymentMethodId": "pm_test_ok"
 }
 ```
 
-Başarıda `201` ile rezervasyon kimliği ve `Pending` döner. Planlı talepte `mode` değeri `scheduled` olur ve teklif seçilen gezdiriciyi ve saati içerir. Aynı anahtar ve içerikle tekrar gönderim aynı sonucu verir. Provizyon alınamazsa `402` döner ve rezervasyon oluşmaz. Kapanmış talebe veya provizyonu geçersizleşmiş talebe kabul isteği `409`, yetkisiz erişim `403` döndürür.
+Başarıda `201` ile rezervasyon özeti ve `Pending` döner. Teklif seçilen gezdiriciyi, saati ve buluşma noktasını içerir. Aşama 5'e kadar ödeme simüle edilir (`pm_test_ok`, `pm_test_declined`). Anahtarsız istek `422`, aynı anahtarın farklı içerikle kullanımı `422` alır. Görüntüleyen rolü (`owner`, `walker`, `candidate`) yanıtta `viewerRole` olarak döner. Aday `meetingAddress` ve `meetingPoint` alanlarını `null` olarak, yalnız `approxArea` ile görür. Aynı anahtar ve içerikle tekrar gönderim aynı sonucu verir. Provizyon alınamazsa `402` döner ve rezervasyon oluşmaz. Kapanmış talebe veya provizyonu geçersizleşmiş talebe kabul isteği `409`, yetkisiz erişim `403` döndürür.
 
 ## WebSocket
 
