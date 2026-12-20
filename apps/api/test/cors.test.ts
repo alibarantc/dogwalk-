@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
+import { DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
 import { createPool } from "../src/db.ts";
 import { TEST_DATABASE_URL } from "./helpers.ts";
 
@@ -13,6 +14,7 @@ const app = await buildApp({
     corsOrigins: ["http://localhost:8081"],
     accessTokenTtlSeconds: 900,
     refreshTokenTtlDays: 30,
+    booking: DEFAULT_BOOKING_CONFIG,
   },
 });
 afterAll(async () => {

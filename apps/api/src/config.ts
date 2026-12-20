@@ -5,7 +5,26 @@ export interface Config {
   corsOrigins: string[];
   accessTokenTtlSeconds: number;
   refreshTokenTtlDays: number;
+  booking: BookingConfig;
 }
+
+/** Ticari ve eşleştirme ayarları. Değerler pilot öncesinde kesinleşecek, şimdilik örnektir. */
+export interface BookingConfig {
+  /** Komisyon, baz puan cinsinden (1500 = %15, README'deki örnek oran). */
+  commissionBps: number;
+  quoteTtlMinutes: number;
+  /** Planlı davetin yanıt süresi. Yürüyüş başlangıcından sonra olamaz. */
+  invitationTtlMinutes: number;
+  /** Planlı yürüyüşün en erken ne kadar sonrası için açılabileceği. */
+  minLeadMinutes: number;
+}
+
+export const DEFAULT_BOOKING_CONFIG: BookingConfig = {
+  commissionBps: 1500,
+  quoteTtlMinutes: 10,
+  invitationTtlMinutes: 120,
+  minLeadMinutes: 60,
+};
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL;
@@ -24,5 +43,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean),
     accessTokenTtlSeconds: 15 * 60,
     refreshTokenTtlDays: 30,
+    booking: {
+      ...DEFAULT_BOOKING_CONFIG,
+      ...(env.COMMISSION_BPS ? { commissionBps: Number(env.COMMISSION_BPS) } : {}),
+    },
   };
 }

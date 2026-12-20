@@ -1,4 +1,4 @@
-import type { AuthResponse } from "@pawwalk/contracts";
+import { type AuthResponse, BRAND } from "@pawwalk/contracts";
 import { useState } from "react";
 import { ApplicationsPage } from "./ApplicationsPage.tsx";
 import { loadSession, saveSession } from "./api.ts";
@@ -21,7 +21,9 @@ export function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <strong>🐾 PawWalk · Yönetim</strong>
+        <strong>
+          {BRAND.emoji} {BRAND.name} · Yönetim
+        </strong>
         <span className="spacer" />
         <span className="muted">{session.user.displayName}</span>
         <button

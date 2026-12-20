@@ -53,4 +53,15 @@ describe("API istemcisi", () => {
     const api = createApi("http://api.test", { get: () => null, set: () => {} });
     await expect(api.login("a@example.com", "x")).rejects.toThrow("Sunucuya ulaşılamadı");
   });
+
+  it("talep oluştururken Idempotency-Key başlığını gönderir", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(json(201, { id: "b1" }));
+    const api = createApi("http://api.test", { get: () => session("a", "b"), set: () => {} });
+    await api.createBooking(
+      { mode: "scheduled", dogId: "d", quoteId: "q", paymentMethodId: "pm_test_ok" },
+      "pw-anahtar-123",
+    );
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect((init.headers as Record<string, string>)["idempotency-key"]).toBe("pw-anahtar-123");
+  });
 });

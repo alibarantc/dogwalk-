@@ -4,15 +4,19 @@ import { Text, View } from "react-native";
 import { type Api, ApiRequestError } from "../api.ts";
 import { Button, Card, ErrorText, Field, Muted, Segmented, Title } from "../components/ui.tsx";
 import { describeFields, formatTry, localDateTimeToIso, parseDecimal, tomorrow } from "../lib/forms.ts";
+import { BookingFlow, type SearchContext } from "./BookingFlow.tsx";
+import { BookingList } from "./BookingList.tsx";
 
 // Harita ve konum izni Aşama 2'de eklenecek. Şimdilik buluşma noktası koordinatla girilir.
 const SAMPLE_POINT = { lat: "40.9909", lng: "29.0303" }; // Kadıköy, örnek konum
 
 export function OwnerHome({ api }: { api: Api }) {
+  const [refreshKey, setRefreshKey] = useState(0);
   return (
     <View>
       <DogsSection api={api} />
-      <SearchSection api={api} />
+      <SearchSection api={api} onBooked={() => setRefreshKey((k) => k + 1)} />
+      <BookingList key={refreshKey} api={api} view="owner" />
     </View>
   );
 }
@@ -110,7 +114,7 @@ function DogsSection({ api }: { api: Api }) {
   );
 }
 
-function SearchSection({ api }: { api: Api }) {
+function SearchSection({ api, onBooked }: { api: Api; onBooked: () => void }) {
   const [lat, setLat] = useState(SAMPLE_POINT.lat);
   const [lng, setLng] = useState(SAMPLE_POINT.lng);
   const [date, setDate] = useState(tomorrow());
@@ -119,6 +123,8 @@ function SearchSection({ api }: { api: Api }) {
   const [results, setResults] = useState<NearbyWalker[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [searched, setSearched] = useState<SearchContext | null>(null);
+  const [selected, setSelected] = useState<NearbyWalker | null>(null);
 
   async function search() {
     const latN = parseDecimal(lat);
@@ -129,8 +135,11 @@ function SearchSection({ api }: { api: Api }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.nearby({ lat: latN, lng: lngN, start, durationMinutes: Number(duration) });
+      const ctx = { lat: latN, lng: lngN, start, durationMinutes: Number(duration) };
+      const res = await api.nearby(ctx);
       setResults(res.walkers);
+      setSearched(ctx);
+      setSelected(null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -171,15 +180,26 @@ function SearchSection({ api }: { api: Api }) {
       <ErrorText>{error}</ErrorText>
       <Button title="Ara" onPress={search} busy={busy} />
       {results?.length === 0 && <Muted>Bu saat ve konum için uygun gezdirici bulunamadı.</Muted>}
-      {results?.map((w) => (
-        <View key={w.id} style={{ paddingVertical: 6 }}>
-          <Text style={{ fontWeight: "600", fontSize: 16 }}>{w.displayName}</Text>
-          <Muted>
-            {formatTry(w.hourlyRateMinor)}/saat · yaklaşık {w.approxDistanceKm.toLocaleString("tr-TR")} km
-          </Muted>
-          <Text numberOfLines={2}>{w.bio}</Text>
-        </View>
-      ))}
+      {selected && searched ? (
+        <BookingFlow
+          api={api}
+          walker={selected}
+          search={searched}
+          onDone={onBooked}
+          onClose={() => setSelected(null)}
+        />
+      ) : (
+        results?.map((w) => (
+          <View key={w.id} style={{ paddingVertical: 6, gap: 2 }}>
+            <Text style={{ fontWeight: "600", fontSize: 16 }}>{w.displayName}</Text>
+            <Muted>
+              {formatTry(w.hourlyRateMinor)}/saat · yaklaşık {w.approxDistanceKm.toLocaleString("tr-TR")} km
+            </Muted>
+            <Text numberOfLines={2}>{w.bio}</Text>
+            <Button title="Talep oluştur" variant="secondary" onPress={() => setSelected(w)} />
+          </View>
+        ))
+      )}
     </Card>
   );
 }

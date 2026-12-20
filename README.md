@@ -2,7 +2,7 @@
 
 PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 1 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu, yönetim panelinden gerekçeli karar ve mobil uygulamadan yakındaki gezdirici araması çalışıyor. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 2 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması ve planlı rezervasyon (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Harita seçimi, Hemen Gezdir, canlı takip ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -229,7 +229,7 @@ flowchart TD
 
 ## 07 · Veri modeli
 
-Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları (`users`, `user_roles`, `refresh_tokens`, `dogs`, `walkers`, `availabilities`, `walker_decisions`) [ilk migration](apps/api/migrations/0001_foundation.sql) ile oluşturuldu. Diğer tablolar ve alan adları hâlâ öneridir.
+Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları [0001_foundation.sql](apps/api/migrations/0001_foundation.sql), Aşama 2 tabloları (`quotes`, `bookings`, `invitations`, `booking_transitions`, `payments`, `idempotency_keys`) [0002_scheduled_bookings.sql](apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Diğer tablolar ve alan adları hâlâ öneridir.
 
 ```mermaid
 erDiagram
@@ -273,7 +273,7 @@ erDiagram
 
 ## 08 · REST sözleşmesi
 
-Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç noktaları Aşama 1'de uygulandı. Diğerleri taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
+Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç noktaları Aşama 1'de, teklif ve rezervasyon uç noktaları (`/quotes`, `/bookings`, `/bookings/{id}`, `accept`, `reject`, `cancel`) Aşama 2'de uygulandı. Diğerleri taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
 
 | Yöntem | Yol | İşlem |
 | --- | --- | --- |
@@ -288,7 +288,7 @@ Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç no
 | GET | `/walkers/nearby` | Konum, başlangıç ve süreye göre ara |
 | POST | `/quotes` | Geçerlilik süresi olan teklif al |
 | POST | `/bookings` | Teklifi onaylayarak talep oluştur |
-| GET | `/bookings/{id}` | Rol ve duruma göre özeti getir |
+| GET | `/bookings?role=owner\|walker`, `/bookings/{id}` | Rezervasyonları listele, rol ve duruma göre özeti getir |
 | POST | `/bookings/{id}/accept`, `/bookings/{id}/reject` | Daveti yanıtla |
 | POST | `/bookings/{id}/cancel` | İptal gerekçesini kaydet |
 | POST | `/bookings/{id}/start`, `/bookings/{id}/complete` | Teslim alma ve teslim etme |
@@ -299,32 +299,33 @@ Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç no
 
 ### Örnek istek ve yanıt
 
-Sahip önceden aldığı teklifi onayladığında uygulama `POST /api/v1/bookings` çağrısı yapar. İstemci aynı işlemin tekrarlarında aynı `Idempotency-Key` başlığını gönderir. Örnekteki kimlikler temsilidir.
+Sahip önceden aldığı teklifi onayladığında uygulama `POST /api/v1/bookings` çağrısı yapar. `Idempotency-Key` başlığı zorunludur ve aynı işlemin tekrarlarında aynı anahtar gönderilir. Örnekteki kimlikler temsilidir.
 
 ```json
 {
-  "mode": "instant",
+  "mode": "scheduled",
   "dogId": "dog_12",
-  "quoteId": "quote_84"
+  "quoteId": "quote_84",
+  "paymentMethodId": "pm_test_ok"
 }
 ```
 
-Önerilen başarılı yanıt · `201 Created`
+Başarılı yanıt · `201 Created` (kısaltılmış)
 
 ```json
 {
   "id": "booking_27",
   "status": "Pending",
-  "mode": "instant",
-  "walkerId": null,
-  "price": {
-    "amountMinor": 30000,
-    "currency": "TRY"
-  }
+  "mode": "scheduled",
+  "viewerRole": "owner",
+  "walker": { "id": "walker_5", "displayName": "Ece" },
+  "price": { "amountMinor": 30000, "currency": "TRY" },
+  "walkerAmountMinor": 25500,
+  "payment": { "status": "authorized" }
 }
 ```
 
-Planlı rezervasyonda `mode` değeri `scheduled` olur. Teklif seçilen gezdiriciyi ve zaman aralığını da içerir. Sunucu teklifin bu kullanıcıya ve köpeğe ait olduğunu doğrular.
+Planlı rezervasyonda teklif seçilen gezdiriciyi, zaman aralığını ve buluşma noktasını içerir. Sunucu teklifin bu kullanıcıya ve köpeğe ait olduğunu doğrular. Aşama 5'e kadar ödeme simüle edilir: `pm_test_ok` provizyonu başarılı sayar, `pm_test_declined` kart reddini (`402`) canlandırır. Hemen Gezdir (`mode: "instant"`) Aşama 3'te eklenecek.
 
 | Yanıt | Örnek neden | İstemci davranışı |
 | --- | --- | --- |
@@ -498,6 +499,28 @@ Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çal
 - **Mobil uygulama** — Tek hesap, üstteki seçiciyle Köpek sahibi ve Gezdirici modları arasında geçer. Oturum anahtarları cihazın güvenli deposunda (`expo-secure-store`) tutulur. Harita ve konum izni Aşama 2'de eklenecek, o zamana kadar buluşma noktası ve hizmet merkezi koordinatla girilir. Takvim ekranı seçili günlere tek saat aralığı uygular.
 - **Arama sonucu** — Gezdiricinin merkezi yerine 0,5 km'ye yuvarlanmış yaklaşık mesafe döner. Sıralama şimdilik yalnız mesafeye göredir, değerlendirme ölçütleri Aşama 6'da eklenecek. Rezervasyon çakışması kontrolü Aşama 2'de rezervasyon tablosuyla eklenecek.
 
+### Aşama 2 ilerlemesi
+
+**Kapanış gösterimi** aynı gezdiriciye çakışan ikinci işin atanamamasıdır. Entegrasyon testi iki çakışan talepten ikincisinin kabulünün `409` aldığını, eşzamanlı iki kabulden yalnız birinin geçtiğini gösterir.
+
+- [x] Teklif: sunucuda hesaplanır, sahibe, köpeğe, gezdiriciye, zamana ve buluşma noktasına bağlanır, 10 dakika geçerlidir.
+- [x] Talep: `Idempotency-Key` zorunlu, provizyon (simüle) başarılı olmadan rezervasyon ve davet oluşmaz (T06, T14).
+- [x] Kabul: kilit altında durum, davet süresi, provizyon, gezdirici onayı, hizmet alanı ve müsaitlik yeniden denetlenir. Çakışma gezdirici ve köpek için PostgreSQL dışlama kısıtıyla da engellenir.
+- [x] Ret, iptal (gerekçe zorunlu) ve süre sonu provizyonu kaldırır ve takvimi serbest bırakır.
+- [x] Adres gizliliği: aday yaklaşık bölgeyi görür, kesin adres yalnız kabulden sonra atanan gezdiriciye açılır, iptalde kapanır (T07).
+- [x] Mobil: aramadan talep oluşturma, fiyat teklifi, test kartıyla onay, Rezervasyonlarım, gezdirici için Talepler (kabul, ret, iptal).
+- [ ] Haritadan buluşma noktası ve hizmet merkezi seçimi. Harita sağlayıcısı henüz seçilmedi.
+
+### Aşama 2'de verilen uygulama kararları
+
+Aşağıdaki değerler pilot öncesinde kesinleşecek, şimdilik [yapılandırmada](apps/api/src/config.ts) örnek değer olarak duruyor.
+
+- **Komisyon** — %15 (README'deki örnek oran), `COMMISSION_BPS` ile değiştirilebilir. Tutarlar en yakın kuruşa yuvarlanır.
+- **Süreler** — Teklif 10 dakika geçerli. Planlı davetin yanıt süresi 2 saat, ancak yürüyüş başlangıcını geçemez. Planlı yürüyüş en erken 60 dakika sonrası için açılabilir. Süresi dolan davetleri 30 saniyede bir çalışan arka plan işi kapatır, geç gelen kabul de ayrıca reddedilir.
+- **İptal** — Sahip bekleyen veya kabul edilmiş talebi, atanan gezdirici kabul ettiği işi başlangıç saatinden önce iptal edebilir. İptal kesintileri belirlenmediği için provizyonun tamamı kaldırılır.
+- **Ödeme** — Sağlayıcı arayüzü ([payments.ts](apps/api/src/lib/payments.ts)) iyzico uygulamasının yerine geçecek şekilde ayrıldı. Provizyon çağrısı veritabanı kilidi dışında yapılır, rezervasyon kaydedilemezse provizyon bırakılır. Gezdiricinin alt üye işyeri kaydı denetimi Aşama 5'te eklenecek.
+- **Durum geçmişi** — Her geçiş kimin yaptığı ve gerekçesiyle `booking_transitions` tablosuna yazılır.
+
 <a id="test"></a>
 
 ## 13 · Kabul testleri
@@ -564,6 +587,7 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 - **Sigorta ve sorumluluk** — Köpeğin kaçması, yaralanması veya üçüncü kişiye ya da başka bir hayvana zarar vermesi durumunda sorumluluğun sahip, gezdirici ve platform arasında nasıl paylaşılacağı. Platform genelinde bir sorumluluk sigortası mı yapılacağı yoksa gezdiriciden kendi sigortası mı isteneceği. Veteriner masraflarının kim tarafından ve hangi üst sınırla karşılanacağı. Bu kurallar kullanım koşullarına yazılmalı ve kayıtta onaylatılmalıdır.
 - **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
 - **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
+- **Ürün adı** — PawWalk çalışma adıdır ve değişecek. Uygulamalardaki ad [brand.ts](packages/contracts/src/brand.ts) içinde tek yerde tutulur. Ad kesinleşince bu dosya, `apps/mobile/app.json` (uygulama adı, paket kimlikleri), panelin `index.html` başlığı ve belgeler güncellenecek. Mağazaya yüklendikten sonra paket kimliği değiştirilemeyeceği için ad yayından önce kesinleşmeli.
 - **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları ve mobil konum örnekleme aralığı.
 
 <a id="belgeler"></a>

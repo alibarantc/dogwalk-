@@ -53,3 +53,33 @@ export function describeFields(fields: Record<string, string> | undefined, label
     .map(([k, v]) => `${labels[k] ?? k}: ${v}`)
     .join("\n");
 }
+
+/** Tekrar gönderim anahtarı. Güvenlik değil yalnız tekillik amaçlıdır. */
+export function newIdempotencyKey(now = Date.now(), rand = Math.random): string {
+  const part = () =>
+    Math.floor(rand() * 0x100000000)
+      .toString(16)
+      .padStart(8, "0");
+  return `pw-${now.toString(36)}-${part()}${part()}${part()}`;
+}
+
+export const BOOKING_STATUS_LABEL: Record<string, string> = {
+  Pending: "Yanıt bekleniyor",
+  Accepted: "Kabul edildi",
+  Rejected: "Reddedildi",
+  Expired: "Süresi doldu",
+  Cancelled: "İptal edildi",
+  NoShow: "Gezdirici gelmedi",
+  InProgress: "Yürüyüşte",
+  Completed: "Tamamlandı",
+  Interrupted: "Yarıda kesildi",
+};
+
+/** "4 Oca Pzt 10:00–10:45" biçiminde cihazın yerel saatiyle aralık. */
+export function formatRange(startIso: string, endIso: string): string {
+  const s = new Date(startIso);
+  const e = new Date(endIso);
+  const day = s.toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+  const t = (d: Date) => d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return `${day} ${t(s)}–${t(e)}`;
+}

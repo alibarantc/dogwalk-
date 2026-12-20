@@ -1,10 +1,15 @@
 import type {
   ApiError,
   AuthResponse,
+  Booking,
+  BookingList,
+  CreateBookingRequest,
   CreateDogRequest,
+  CreateQuoteRequest,
   Dog,
   NearbyResponse,
   PutAvailabilityRequest,
+  Quote,
   WalkerApplicationRequest,
   WalkerProfile,
 } from "@pawwalk/contracts";
@@ -30,7 +35,11 @@ export interface SessionStore {
 export function createApi(baseUrl: string, store: SessionStore) {
   const base = `${baseUrl.replace(/\/$/, "")}/api/v1`;
 
-  async function send<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  async function send<T>(
+    path: string,
+    init: RequestInit & { extraHeaders?: Record<string, string> } = {},
+    retry = true,
+  ): Promise<T> {
     const session = store.get();
     let res: Response;
     try {
@@ -39,6 +48,7 @@ export function createApi(baseUrl: string, store: SessionStore) {
         headers: {
           ...(init.body ? { "content-type": "application/json" } : {}),
           ...(session ? { authorization: `Bearer ${session.accessToken}` } : {}),
+          ...init.extraHeaders,
         },
       });
     } catch {
@@ -90,6 +100,19 @@ export function createApi(baseUrl: string, store: SessionStore) {
       });
       return send<NearbyResponse>(`/walkers/nearby?${params.toString()}`);
     },
+    createQuote: (req: CreateQuoteRequest) => post<Quote>("/quotes", req),
+    /** Aynı onay için tekrar denemede aynı anahtar gönderilmeli. */
+    createBooking: (req: CreateBookingRequest, idempotencyKey: string) =>
+      send<Booking>("/bookings", {
+        method: "POST",
+        body: JSON.stringify(req),
+        extraHeaders: { "idempotency-key": idempotencyKey },
+      }),
+    listBookings: (role: "owner" | "walker") => send<BookingList>(`/bookings?role=${role}`),
+    acceptBooking: (id: string) => post<Booking>(`/bookings/${id}/accept`, {}),
+    rejectBooking: (id: string, reason?: string) =>
+      post<Booking>(`/bookings/${id}/reject`, reason ? { reason } : {}),
+    cancelBooking: (id: string, reason: string) => post<Booking>(`/bookings/${id}/cancel`, { reason }),
   };
 }
 

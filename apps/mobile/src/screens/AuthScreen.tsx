@@ -1,4 +1,5 @@
 import type { AuthResponse } from "@pawwalk/contracts";
+import { BRAND } from "@pawwalk/contracts/brand";
 import { useState } from "react";
 import { type Api, ApiRequestError } from "../api.ts";
 import { Button, Card, ErrorText, Field, Muted, Segmented, Title } from "../components/ui.tsx";
@@ -33,7 +34,9 @@ export function AuthScreen({ api, onSignedIn }: { api: Api; onSignedIn: (s: Auth
 
   return (
     <Card>
-      <Title>🐾 PawWalk</Title>
+      <Title>
+        {BRAND.emoji} {BRAND.name}
+      </Title>
       <Muted>Köpeğin için yakındaki onaylı gezdiricileri bul veya gezdirici olarak başvur.</Muted>
       <Segmented
         options={[

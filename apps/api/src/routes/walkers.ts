@@ -6,6 +6,7 @@ import {
 } from "@pawwalk/contracts";
 import type { FastifyInstance } from "fastify";
 import { withTransaction } from "../db.ts";
+import { AVAILABILITY_SQL, BUSY_SQL } from "../lib/eligibility.ts";
 import { badRequest, conflict, notFound, parse } from "../lib/errors.ts";
 import { findWalkerByUser, toWalkerProfile } from "../lib/walkers.ts";
 
@@ -130,7 +131,7 @@ export async function walkerRoutes(app: FastifyInstance) {
 
   // Uygunluk: onaylı ve aktif profil, buluşma noktası gezdiricinin kendi yarıçapında,
   // talebin tamamı gezdiricinin yerel saatindeki tek bir müsaitlik aralığına sığıyor.
-  // Rezervasyon çakışması kontrolü Aşama 2'de rezervasyon tablosuyla eklenecek.
+  // Aynı aralıkta kabul edilmiş veya süren işi olan gezdirici listelenmez.
   app.get("/nearby", async (req): Promise<NearbyResponse> => {
     const user = await app.requireRole(req, "owner");
     const q = parse(NearbyQuerySchema, req.query);
@@ -153,14 +154,8 @@ export async function walkerRoutes(app: FastifyInstance) {
           AND u.is_active
           AND w.user_id <> $5
           AND ST_DWithin(w.service_center, p.pt, w.service_radius_km * 1000)
-          AND EXISTS (
-            SELECT 1 FROM availabilities a,
-                   LATERAL (SELECT $3::timestamptz AT TIME ZONE w.timezone AS ls,
-                                   $4::timestamptz AT TIME ZONE w.timezone AS le) t
-             WHERE a.walker_id = w.id
-               AND a.weekday = extract(isodow FROM t.ls)
-               AND t.ls >= t.ls::date + a.start_time
-               AND t.le <= t.ls::date + a.end_time)
+          AND ${AVAILABILITY_SQL("w", "$3", "$4")}
+          AND NOT ${BUSY_SQL("w", "$3", "$4")}
         ORDER BY distance_m, w.id
         LIMIT 50`,
       [q.lng, q.lat, start.toISOString(), end.toISOString(), user.id],
