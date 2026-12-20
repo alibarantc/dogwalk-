@@ -2,7 +2,7 @@
 
 PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 1 geliştiriliyor.** API'nin ilk bölümü çalışıyor: hesaplar, köpek profilleri, gezdirici başvurusu, yönetici kararı ve yakındaki gezdirici araması. Yönetim paneli, mobil uygulama, rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 1 geliştiriliyor.** API ve yönetim panelinin ilk bölümü çalışıyor: hesaplar, köpek profilleri, gezdirici başvurusu, panelden gerekçeli karar ve yakındaki gezdirici araması. Mobil uygulama, rezervasyon, canlı takip ve ödeme henüz geliştirilmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -398,7 +398,7 @@ Köpeğe ait sağlık notları kişisel veri değildir. Ancak bu notlar sahibin 
 
 ## 11 · Yönetim paneli ve acil durumlar
 
-Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak planlandı. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
+Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor (React, Vite). Aşama 1 ile başvuru kuyruğu çalışıyor, diğer kuyruklar planlı. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
 
 | İş kuyruğu | İncelenen bilgi | Beklenen sonuç |
 | --- | --- | --- |
@@ -424,7 +424,7 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak planlandı. Aç
 | --- | --- | --- |
 | [apps/api](apps/api) | Node.js API (Fastify), sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1 uç noktaları çalışıyor |
 | [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1 şemaları |
-| `apps/admin` | Web yönetim paneli | Henüz yok |
+| [apps/admin](apps/admin) | Web yönetim paneli (React, Vite) | Giriş, başvuru listesi ve karar ekranı çalışıyor |
 | `apps/mobile` | React Native uygulaması | Henüz yok |
 | [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri | — |
 | [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar | — |
@@ -444,7 +444,10 @@ export $(grep -v '^#' apps/api/.env | xargs)
 pnpm --filter @pawwalk/api migrate
 pnpm --filter @pawwalk/api seed  # sentetik hesaplar, şifre: pawwalk-demo-123
 pnpm --filter @pawwalk/api dev   # http://localhost:3000
+pnpm --filter @pawwalk/admin dev # yönetim paneli: http://localhost:5173
 ```
+
+Panel geliştirmede `/api` isteklerini `http://localhost:3000` adresine yönlendirir. Örnek veride yönetici hesabı `admin@example.com` adresidir.
 
 Yönetici yetkisi uygulamadan verilemez. Kayıtlı bir hesaba sunucu tarafında verilir:
 
@@ -471,10 +474,10 @@ Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çal
 - [x] Yerel PostgreSQL ortamını, ilk migration dosyasını ve sentetik test verilerini hazırla.
 - [x] Sahip, gezdirici ve yönetici için ayrı test oturumları oluştur.
 - [x] Bekleyen profilin arama sonuçlarında görünmediğini doğrula (API testi).
-- [x] Başvuru onaylanınca uygun bölgedeki aramada profilin göründüğünü doğrula (API testi). Panel ekranı henüz yok.
+- [x] Panelde başvuruyu onayla. Uygun bölgedeki aramada profilin göründüğünü doğrula (API testi ve panelde elle deneme).
 - [x] Profili askıya al, aynı aramada görünmediğini kontrol et (API testi). Davet akışı Aşama 3'te eklenecek.
 - [x] Temiz bir kopyada bağımlılık kurulumu, migration, başlatma ve test komutlarını çalıştırıp buraya ekle.
-- [ ] Yönetim panelinde başvuru listesi ve karar ekranı.
+- [x] Yönetim panelinde başvuru listesi, durum filtresi, gerekçeli karar ve karar geçmişi.
 - [ ] Mobil uygulamada oturum, mod seçimi, köpek profili, başvuru ve arama.
 
 ### Aşama 1'de verilen uygulama kararları
@@ -551,7 +554,7 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 - **Sigorta ve sorumluluk** — Köpeğin kaçması, yaralanması veya üçüncü kişiye ya da başka bir hayvana zarar vermesi durumunda sorumluluğun sahip, gezdirici ve platform arasında nasıl paylaşılacağı. Platform genelinde bir sorumluluk sigortası mı yapılacağı yoksa gezdiriciden kendi sigortası mı isteneceği. Veteriner masraflarının kim tarafından ve hangi üst sınırla karşılanacağı. Bu kurallar kullanım koşullarına yazılmalı ve kayıtta onaylatılmalıdır.
 - **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
 - **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
-- **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları, web paneli teknolojisi ve mobil konum örnekleme aralığı.
+- **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları ve mobil konum örnekleme aralığı.
 
 <a id="belgeler"></a>
 
