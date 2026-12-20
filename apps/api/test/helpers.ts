@@ -1,19 +1,28 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { AuthResponse, WalkerApplicationRequest } from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
-import { DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
+import { type BookingConfig, DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
 import { createPool, type Db } from "../src/db.ts";
 import type { PaymentProvider } from "../src/lib/payments.ts";
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://patiyol:patiyol@localhost:5432/patiyol_test";
 
+/** Test fotoğrafları geçici klasöre yazılır. */
+export const TEST_STORAGE_DIR = mkdtempSync(path.join(tmpdir(), "patiyol-test-"));
+
 export interface TestContext {
   app: FastifyInstance;
   db: Db;
 }
 
-export async function createTestContext(payments?: PaymentProvider): Promise<TestContext> {
+export async function createTestContext(
+  payments?: PaymentProvider,
+  booking: Partial<BookingConfig> = {},
+): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
   const app = await buildApp({
     db,
@@ -24,7 +33,9 @@ export async function createTestContext(payments?: PaymentProvider): Promise<Tes
       corsOrigins: [],
       accessTokenTtlSeconds: 900,
       refreshTokenTtlDays: 30,
-      booking: DEFAULT_BOOKING_CONFIG,
+      booking: { ...DEFAULT_BOOKING_CONFIG, ...booking },
+      storageDir: TEST_STORAGE_DIR,
+      pushProvider: "log",
     },
     ...(payments ? { payments } : {}),
   });
@@ -33,7 +44,7 @@ export async function createTestContext(payments?: PaymentProvider): Promise<Tes
 
 export async function resetData(db: Db) {
   await db.query(
-    "TRUNCATE idempotency_keys, payments, booking_transitions, invitations, bookings, quotes, walker_decisions, availabilities, walkers, dogs, refresh_tokens, user_roles, users CASCADE",
+    "TRUNCATE notifications, push_tokens, cases, messages, booking_events, files, idempotency_keys, payments, booking_transitions, invitations, bookings, quotes, walker_decisions, availabilities, walkers, dogs, refresh_tokens, user_roles, users CASCADE",
   );
 }
 

@@ -2,7 +2,7 @@
 
 Patiyol, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 3 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması, planlı rezervasyon ve Hemen Gezdir (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Harita seçimi, canlı takip, bildirimler ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 4 sürüyor.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması, planlı rezervasyon ve Hemen Gezdir (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Yürüyüşün sunucu tarafı (başlatma, teslim, gelmedi, sonlandırma, canlı konum ve aktiviteler, fotoğraf, sohbet, SOS, bildirim kuyruğu ve WebSocket) tamamlandı, mobil yürüyüş ekranı ve paneldeki SOS kuyruğu geliştiriliyor. Harita seçimi ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -229,7 +229,7 @@ flowchart TD
 
 ## 07 · Veri modeli
 
-Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları [0001_foundation.sql](apps/api/migrations/0001_foundation.sql), Aşama 2 tabloları (`quotes`, `bookings`, `invitations`, `booking_transitions`, `payments`, `idempotency_keys`) [0002_scheduled_bookings.sql](apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Hemen Gezdir için [0003_instant_walks.sql](apps/api/migrations/0003_instant_walks.sql) gezdiriciye çevrimiçi durum ekler ve anlık teklifte gezdiriciyi boş bırakır. Diğer tablolar ve alan adları hâlâ öneridir.
+Aşağıdaki diyagram temel ilişkileri gösterir. Aşama 1 tabloları [0001_foundation.sql](apps/api/migrations/0001_foundation.sql), Aşama 2 tabloları (`quotes`, `bookings`, `invitations`, `booking_transitions`, `payments`, `idempotency_keys`) [0002_scheduled_bookings.sql](apps/api/migrations/0002_scheduled_bookings.sql) ile oluşturuldu. Hemen Gezdir için [0003_instant_walks.sql](apps/api/migrations/0003_instant_walks.sql) gezdiriciye çevrimiçi durum ekler ve anlık teklifte gezdiriciyi boş bırakır. Aşama 4 tabloları (`booking_events`, `messages`, `files`, `cases`, `notifications`, `push_tokens`) [0004_walks.sql](apps/api/migrations/0004_walks.sql) ile oluşturuldu. Değerlendirme ve hakediş tabloları hâlâ öneridir.
 
 ```mermaid
 erDiagram
@@ -257,7 +257,7 @@ erDiagram
 | `availabilities` | Gün, başlangıç, bitiş, saat dilimi | Başlangıç ve bitiş sırası denetlenir |
 | `bookings` | Köpek, sahip, tür, atanan kişi, zaman aralığı, ücret | Atama öncesi gezdirici alanı boş olabilir |
 | `invitations` | Rezervasyon, aday, yanıt, son geçerlilik zamanı | Rezervasyon ve aday çifti tekil |
-| `events`, `messages` | Olay kimliği, sıra, gönderen, zaman | Tekrar gönderilen olay ikinci kez yazılmaz |
+| `booking_events`, `messages` | Olay kimliği, sıra, gönderen, zaman | Tekrar gönderilen olay ikinci kez yazılmaz |
 | `reviews`, `cases` | Yazar, puan, olay türü, sorumlu, çözüm | Rezervasyon ve değerlendirme yazarı çifti tekil |
 | `payments`, `payouts`, `payout_items` | Dış referans, tutar, dönem, durum | Her hakediş kalemi ilgili rezervasyona kadar izlenebilir |
 
@@ -273,7 +273,7 @@ erDiagram
 
 ## 08 · REST sözleşmesi
 
-Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç noktaları Aşama 1'de, teklif ve rezervasyon uç noktaları (`/quotes`, `/bookings`, `/bookings/{id}`, `accept`, `reject`, `cancel`) Aşama 2'de uygulandı. Diğerleri taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
+Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç noktaları Aşama 1'de, teklif ve rezervasyon uç noktaları (`/quotes`, `/bookings`, `/bookings/{id}`, `accept`, `reject`, `cancel`) Aşama 2'de, yürüyüş uç noktaları (başlatma, teslim, gelmedi, sonlandırma, olaylar, fotoğraf, sohbet, olay kayıtları, bildirim anahtarı) Aşama 4'te uygulandı. Değerlendirme, kazanç ve ödeme bildirimi taslaktır. Kullanıcı kimliği doğrulanmış oturumdan, teklif tutarı sunucudaki kayıttan alınır.
 
 | Yöntem | Yol | İşlem |
 | --- | --- | --- |
@@ -293,8 +293,15 @@ Ortak yol `/api/v1`. Kimlik, köpek, başvuru, yönetici kararı ve arama uç no
 | POST | `/bookings/{id}/accept`, `/bookings/{id}/reject` | Daveti yanıtla |
 | POST | `/bookings/{id}/cancel` | İptal gerekçesini kaydet |
 | POST | `/bookings/{id}/start`, `/bookings/{id}/complete` | Teslim alma ve teslim etme |
-| GET / POST | `/bookings/{id}/events` | Geçmişi oku veya aktivite ekle |
-| POST | `/bookings/{id}/cases`, `/bookings/{id}/reviews` | Olay bildir veya değerlendirme yap |
+| POST | `/bookings/{id}/no-show`, `/bookings/{id}/interrupt` | Gezdirici gelmedi bildirimi, yürüyüşü gerekçeyle sonlandırma |
+| GET / POST | `/bookings/{id}/events?after=` | Geçmişi sıra numarasından itibaren oku veya konum ve aktivite ekle |
+| POST | `/bookings/{id}/photos` | Yürüyüş fotoğrafı yükle (ham görsel gövdesi) |
+| GET / POST | `/bookings/{id}/messages?after=` | Rezervasyon sohbeti |
+| GET / POST | `/bookings/{id}/cases` | Olay kayıtlarını gör veya SOS aç |
+| GET / PATCH | `/admin/cases`, `/admin/cases/{id}` | SOS ve olay kuyruğu, üstlenme ve çözüm |
+| GET | `/files/{id}?exp=&sig=` | Süreli imzalı bağlantıyla özel dosya |
+| PUT / DELETE | `/me/push-tokens` | Cihazın bildirim anahtarını kaydet veya sil |
+| POST | `/bookings/{id}/reviews` | Değerlendirme yap |
 | GET | `/walkers/me/earnings` | Kazanç ve aktarım durumlarını listele |
 | POST | `/payments/iyzico/webhook` | Ödeme bildirimini doğrula ve işle |
 
@@ -353,6 +360,8 @@ Gezdirici köpeği teslim aldığında yürüyüşü başlatır. Mobil istemci g
 | `chat.message` | Katılımcı → sunucu → diğer katılımcı | Rezervasyona bağlı sohbet |
 | `booking.updated` | Sunucu → katılımcılar | Kabul, iptal, başlangıç ve teslim değişiklikleri |
 
+WebSocket `/ws` adresindedir. Bağlantıdan sonraki ilk ileti erişim anahtarını taşıyan `auth` iletisidir. Anahtar adreste gönderilmez, böylece sunucu günlüklerine düşmez. Kanala yalnız sahip, atanan gezdirici ve yönetici katılabilir. Sunucu her iletide oturumu ve rezervasyon durumunu yeniden denetler, konum ve mesajlar REST ile aynı kurallardan geçer. Aktivitelerin yayını `walk.activity` olayıyla yapılır. İlk sürümde kanallar tek sunucu sürecinin belleğinde tutulur. Birden fazla sunucuya geçildiğinde PostgreSQL LISTEN/NOTIFY veya bir mesaj kuyruğu eklenecek.
+
 ### Bağlantı koptuğunda
 
 1. Sahip en son 42 numaralı olayı gördüyse haritada o ölçümün zamanı kalır. Eski konum güncelmiş gibi gösterilmez.
@@ -400,7 +409,7 @@ Köpeğe ait sağlık notları kişisel veri değildir. Ancak bu notlar sahibin 
 
 ## 11 · Yönetim paneli ve acil durumlar
 
-Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor (React, Vite). Aşama 1 ile başvuru kuyruğu çalışıyor, diğer kuyruklar planlı. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
+Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor (React, Vite). Aşama 1 ile başvuru kuyruğu çalışıyor. SOS ve olay kuyruğunun API'si Aşama 4'te eklendi, itiraz ve ödeme kuyrukları Aşama 5'te gelecek. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
 
 | İş kuyruğu | İncelenen bilgi | Beklenen sonuç |
 | --- | --- | --- |
@@ -424,8 +433,8 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor
 
 | Yol | İçerik | Durum |
 | --- | --- | --- |
-| [apps/api](apps/api) | Node.js API (Fastify), sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1 uç noktaları çalışıyor |
-| [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1 şemaları |
+| [apps/api](apps/api) | Node.js API (Fastify), WebSocket, sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1–4 uç noktaları çalışıyor |
+| [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1–4 şemaları ve WebSocket iletileri |
 | [apps/admin](apps/admin) | Web yönetim paneli (React, Vite) | Giriş, başvuru listesi ve karar ekranı çalışıyor |
 | [apps/mobile](apps/mobile) | React Native uygulaması (Expo SDK 58) | Oturum, mod seçimi, köpek profili, başvuru, takvim ve arama ekranları |
 | [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri | — |
@@ -541,11 +550,38 @@ Aşağıdaki değerler [yapılandırmada](apps/api/src/config.ts) örnek değer 
 - **Süreler** — Yürüyüş talepten 30 dakika sonra başlar. Anlık teklif 3 dakika, davetler 5 dakika geçerlidir.
 - **Uygunluk** — Hemen Gezdir haftalık takvime bakmaz. Gezdiricinin çevrimiçi olması o an müsait olduğu anlamına gelir. Hizmet alanı ve çakışan iş kontrolleri planlı taleplerle aynıdır.
 
+### Aşama 4 ilerlemesi
+
+**Kapanış gösterimi** kesinti sonrası rotanın tamamlanması ve teslimde takibin durmasıdır. Entegrasyon testleri geri bağlanan sahibin `after` ile yalnız eksik olayları aldığını ve tekrar gönderilen olayların ikinci kez yazılmadığını (T08), teslimden sonra REST veya WebSocket ile gelen konumun reddedildiğini (T09) gösterir.
+
+- [x] Başlatma, teslim, gelmedi ve gerekçeli sonlandırma. Bir gezdiricinin ve bir köpeğin aynı anda tek süren yürüyüşü olabilir.
+- [x] Gelmedi: bekleme süresinden sonra sahip bildirir, bildirmezse arka plan işi `NoShow` yapar ve provizyonu kaldırır (T15).
+- [x] Sonlandırma: konum yayını durur, son bilinen konumla olay kaydı açılır, yöneticilere bildirilir (T16).
+- [x] Konum ve aktiviteler (su, tuvalet, oyun, not): toplu gönderim, istemci olay kimliğiyle tekrar koruması, sunucu sıra numarası.
+- [x] Fotoğraf: görsel türü dosya içeriğinden denetlenir, dosya yerel depoda saklanır, süreli imzalı bağlantıyla okunur.
+- [x] Sohbet: yalnız kabul edilmiş ve süren yürüyüşte yazılır. Telefon veya IBAN'a benzeyen içerikte kullanıcı uyarılır.
+- [x] SOS: iki taraf da açabilir, `Idempotency-Key` ile tekrar denenebilir, takibi durdurmaz. Yönetici üstlenir ve çözüm notuyla kapatır.
+- [x] Bildirim kuyruğu: durum değişikliğiyle aynı işlemde yazılır, Expo Push ile gönderilir, hata alınca yeniden denenir. İçerik adres, sağlık notu veya mesaj metni taşımaz.
+- [x] WebSocket: `auth`, `booking.subscribe`, `walk.location`, `chat.message`, `booking.updated`.
+- [ ] Mobil yürüyüş ekranı (konum, aktiviteler, fotoğraf, sohbet, SOS) ve bildirim izni.
+- [ ] Yönetim panelinde SOS ve olay kuyruğu.
+- [ ] Arka planda konum, pil tüketimi ve örnekleme aralığı için gerçek cihaz testleri.
+
+### Aşama 4'te verilen uygulama kararları
+
+Aşağıdaki değerler [yapılandırmada](apps/api/src/config.ts) örnek değer olarak duruyor ve pilot öncesinde kesinleşecek.
+
+- **Süreler** — Gezdirici yürüyüşü planlanan başlangıçtan en çok 30 dakika önce başlatabilir. Sahip başlangıçtan 15 dakika sonra "Gezdirici gelmedi" bildirebilir. Başlangıçtan 30 dakika sonra teslim hâlâ yoksa arka plan işi rezervasyonu `NoShow` yapar.
+- **Ödeme** — `Completed` durumunda provizyon şimdilik olduğu gibi kalır. Tahsilat ve hakediş Aşama 5'te bağlanacak. `Interrupted` tutarı açılan olay kaydının sonucuna bırakılır.
+- **Olaylar** — Ölçüm zamanı yürüyüş başlangıcından önce veya sunucu saatinden 2 dakikadan fazla ileride olamaz. Bir istekte en çok 100 olay gönderilir.
+- **Dosyalar** — Fotoğraf en çok 5 MB, JPEG, PNG veya WebP olabilir. Bağlantılar 15 dakika geçerlidir. Yerel disk deposu (`STORAGE_DIR`) geliştirme içindir, pilot öncesinde yurt içi bir nesne deposu seçilecek.
+- **Bildirimler** — Geliştirmede bildirimler yalnız günlüğe yazılır (`PUSH_PROVIDER=log`). `PUSH_PROVIDER=expo` Expo Push servisine gönderir. Cihazı kayıtlı olmayan kullanıcının bildirimi atlanmış olarak işaretlenir.
+
 <a id="test"></a>
 
 ## 13 · Kabul testleri
 
-Aşağıdaki senaryolar planlanan testlerdir. Geçen test sonucu olarak yorumlanmamalıdır.
+T02–T09 ve T14–T16 API entegrasyon testleriyle otomatik sınanıyor. Diğer senaryolar planlanan testlerdir, geçen test sonucu olarak yorumlanmamalıdır.
 
 | Kimlik | Senaryo | Başarı ölçütü |
 | --- | --- | --- |
@@ -608,7 +644,7 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 - **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
 - **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
 - **Ürün adı** — Ürün adı Patiyol olarak seçildi (önceki çalışma adı PawWalk). Uygulamalardaki ad [brand.ts](packages/contracts/src/brand.ts) içinde tek yerde tutulur. Yayından önce marka tescili ve alan adı uygunluğu kontrol edilecek. GitHub deposunun adı (`dogwalk-`) henüz değişmedi.
-- **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları ve mobil konum örnekleme aralığı.
+- **Teknik seçimler** — Harita ve dosya depolama sağlayıcıları, mobil konum örnekleme aralığı. Bildirimler geliştirmede Expo Push ile gönderiliyor, pilot için sunucu konumu ve KVKK aktarım şartları doğrulanacak.
 
 <a id="belgeler"></a>
 
