@@ -247,3 +247,53 @@ ol {
   border-left: 2px solid var(--line);
   padding: 4px 0 10px 12px;
 }
+
+/* Olay kuyruğu */
+.badge.case-open {
+  background: #fde4e1;
+  color: #9b1c12;
+}
+.badge.case-acknowledged {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.badge.case-resolved {
+  background: #dcf3e6;
+  color: #1e6641;
+}
+.decision label {
+  display: block;
+  margin: 12px 0 4px;
+  color: #616e7c;
+  font-size: 13px;
+}
+.decision textarea,
+.decision select {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.decision button[type="submit"] {
+  margin-top: 10px;
+}
+.nav-tab {
+  background: transparent;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.nav-tab.active {
+  background: var(--brand);
+  color: #fff;
+}
+.count {
+  margin-left: 6px;
+  background: #b42318;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 12px;
+}

@@ -24,6 +24,22 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "patiyol",
-    "plugins": ["expo-secure-store"]
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yürüyüş sırasında rotayı köpeğin sahibiyle paylaşmak için konumunuz kullanılır."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Yürüyüş fotoğrafı çekip köpeğin sahibiyle paylaşmak için kamera kullanılır.",
+          "photosPermission": "Yürüyüş fotoğrafı seçmek için galeriniz kullanılır."
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }

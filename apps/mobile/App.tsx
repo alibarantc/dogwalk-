@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { createApi } from "./src/api.ts";
 import { colors, Segmented } from "./src/components/ui.tsx";
+import { registerForPush, unregisterPush } from "./src/push.ts";
 import { AuthScreen } from "./src/screens/AuthScreen.tsx";
 import { OwnerHome } from "./src/screens/OwnerHome.tsx";
 import { WalkerHome } from "./src/screens/WalkerHome.tsx";
@@ -18,6 +19,7 @@ export default function App() {
   const [session, setSession] = useState<AuthResponse | null | undefined>(undefined);
   const [mode, setMode] = useState<Mode>("owner");
   const sessionRef = useRef<AuthResponse | null>(null);
+  const pushTokenRef = useRef<string | null>(null);
 
   const api = useMemo(
     () =>
@@ -41,6 +43,15 @@ export default function App() {
       .catch(() => setSession(null));
   }, []);
 
+  // Oturum açıldığında cihazın bildirim anahtarı kaydedilir.
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) return;
+    void registerForPush(api).then((t) => {
+      pushTokenRef.current = t;
+    });
+  }, [api, userId]);
+
   const signIn = (s: AuthResponse) => {
     sessionRef.current = s;
     setSession(s);
@@ -48,6 +59,8 @@ export default function App() {
   };
 
   const signOut = () => {
+    void unregisterPush(api, pushTokenRef.current);
+    pushTokenRef.current = null;
     sessionRef.current = null;
     setSession(null);
     setMode("owner");

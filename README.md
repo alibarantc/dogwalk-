@@ -2,7 +2,7 @@
 
 Patiyol, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
-> **Durum — Aşama 4 sürüyor.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması, planlı rezervasyon ve Hemen Gezdir (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Yürüyüşün sunucu tarafı (başlatma, teslim, gelmedi, sonlandırma, canlı konum ve aktiviteler, fotoğraf, sohbet, SOS, bildirim kuyruğu ve WebSocket) tamamlandı, mobil yürüyüş ekranı ve paneldeki SOS kuyruğu geliştiriliyor. Harita seçimi ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
+> **Durum — Aşama 4 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması, planlı rezervasyon ve Hemen Gezdir (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Yürüyüş akışı da çalışıyor: başlatma, teslim, gelmedi, sonlandırma, canlı konum ve aktiviteler, fotoğraf, sohbet, SOS, bildirimler, mobil yürüyüş ekranı ve paneldeki SOS kuyruğu. Harita görünümü, arka planda konum ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
 [İlk geliştirme adımı](#baslangic) · [Yol haritası](#plan) · [Açık kararlar](#kararlar) · [Teknik belgeler](#belgeler)
 
@@ -409,7 +409,7 @@ Köpeğe ait sağlık notları kişisel veri değildir. Ancak bu notlar sahibin 
 
 ## 11 · Yönetim paneli ve acil durumlar
 
-Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor (React, Vite). Aşama 1 ile başvuru kuyruğu çalışıyor. SOS ve olay kuyruğunun API'si Aşama 4'te eklendi, itiraz ve ödeme kuyrukları Aşama 5'te gelecek. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
+Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor (React, Vite). Aşama 1 ile başvuru kuyruğu çalışıyor. SOS ve olay kuyruğu Aşama 4'te eklendi: liste 15 saniyede bir yenilenir, açık kayıt sayısı üst barda görünür, yönetici kaydı üstlenir, çözüm notuyla kapatır ve gerekirse yürüyüşü sonlandırır. İtiraz ve ödeme kuyrukları Aşama 5'te gelecek. Açık SOS bildirimleri öncelikli gösterilir. Her kaydın bir sorumlusu, son işlem zamanı ve çözüm notu bulunur.
 
 | İş kuyruğu | İncelenen bilgi | Beklenen sonuç |
 | --- | --- | --- |
@@ -435,8 +435,8 @@ Yönetim paneli mobil rollerden ayrı bir web uygulaması olarak geliştiriliyor
 | --- | --- | --- |
 | [apps/api](apps/api) | Node.js API (Fastify), WebSocket, sürümlü SQL migration dosyaları, entegrasyon testleri | Aşama 1–4 uç noktaları çalışıyor |
 | [packages/contracts](packages/contracts) | API istek ve yanıt şemaları (zod), istemcilerle paylaşılır | Aşama 1–4 şemaları ve WebSocket iletileri |
-| [apps/admin](apps/admin) | Web yönetim paneli (React, Vite) | Giriş, başvuru listesi ve karar ekranı çalışıyor |
-| [apps/mobile](apps/mobile) | React Native uygulaması (Expo SDK 58) | Oturum, mod seçimi, köpek profili, başvuru, takvim ve arama ekranları |
+| [apps/admin](apps/admin) | Web yönetim paneli (React, Vite) | Başvuru kuyruğu ile SOS ve olay kuyruğu çalışıyor |
+| [apps/mobile](apps/mobile) | React Native uygulaması (Expo SDK 58) | Oturum, köpek profili, başvuru, takvim, arama, rezervasyon, Hemen Gezdir ve yürüyüş ekranları |
 | [docs/](docs/) | Sekiz konuya ayrılmış kısa başvuru belgeleri | — |
 | [AGENTS.md](AGENTS.md) | Kod, test ve dokümantasyon değişiklikleri için kurallar | — |
 
@@ -563,9 +563,14 @@ Aşağıdaki değerler [yapılandırmada](apps/api/src/config.ts) örnek değer 
 - [x] SOS: iki taraf da açabilir, `Idempotency-Key` ile tekrar denenebilir, takibi durdurmaz. Yönetici üstlenir ve çözüm notuyla kapatır.
 - [x] Bildirim kuyruğu: durum değişikliğiyle aynı işlemde yazılır, Expo Push ile gönderilir, hata alınca yeniden denenir. İçerik adres, sağlık notu veya mesaj metni taşımaz.
 - [x] WebSocket: `auth`, `booking.subscribe`, `walk.location`, `chat.message`, `booking.updated`.
-- [ ] Mobil yürüyüş ekranı (konum, aktiviteler, fotoğraf, sohbet, SOS) ve bildirim izni.
-- [ ] Yönetim panelinde SOS ve olay kuyruğu.
-- [ ] Arka planda konum, pil tüketimi ve örnekleme aralığı için gerçek cihaz testleri.
+- [x] Mobil yürüyüş ekranı: başlatma ve teslim, ön planda konum paylaşımı, su, tuvalet, oyun ve not, kamera veya galeriden fotoğraf, sohbet, gelmedi bildirimi, gerekçeli sonlandırma. Bağlantı kopunca kayıtlar cihazda bekler ve toplu gönderilir. Sahip ekranında son ölçüm zamanı ve eski konum uyarısı.
+- [x] Mobil SOS: sunucu kaydı doğrulamadan başarı gösterilmez. İletilemezse yeniden deneme, 112'yi arama ve yakındaki veterinerleri haritada açma seçenekleri sunulur (T12 için arayüz hazır, cihazda ağ kesintisiyle denenmedi).
+- [x] Bildirim izni ve cihaz anahtarının kaydı. Çıkışta anahtar silinir.
+- [x] Yönetim panelinde SOS ve olay kuyruğu.
+- [x] Uçtan uca deneme (tarayıcı derlemesinde): gezdiricinin aktivitesi ve sahibin mesajı karşı tarafa canlı ulaştı, sahibin SOS'u paneldeki kuyruğa düştü ve üstlenildi.
+- [ ] Haritada rota çizimi. Harita sağlayıcısı seçilmediği için rota ölçüm sayısı, yaklaşık uzunluk ve son konum bağlantısıyla gösteriliyor.
+- [ ] Arka planda konum, pil tüketimi ve örnekleme aralığı için gerçek cihaz testleri. Konum şimdilik yalnız uygulama ön plandayken paylaşılıyor.
+- [ ] Kayıtlı acil kişi. Kullanıcı profiline telefon alanı eklenince SOS ekranına bağlanacak.
 
 ### Aşama 4'te verilen uygulama kararları
 
@@ -575,7 +580,8 @@ Aşağıdaki değerler [yapılandırmada](apps/api/src/config.ts) örnek değer 
 - **Ödeme** — `Completed` durumunda provizyon şimdilik olduğu gibi kalır. Tahsilat ve hakediş Aşama 5'te bağlanacak. `Interrupted` tutarı açılan olay kaydının sonucuna bırakılır.
 - **Olaylar** — Ölçüm zamanı yürüyüş başlangıcından önce veya sunucu saatinden 2 dakikadan fazla ileride olamaz. Bir istekte en çok 100 olay gönderilir.
 - **Dosyalar** — Fotoğraf en çok 5 MB, JPEG, PNG veya WebP olabilir. Bağlantılar 15 dakika geçerlidir. Yerel disk deposu (`STORAGE_DIR`) geliştirme içindir, pilot öncesinde yurt içi bir nesne deposu seçilecek.
-- **Bildirimler** — Geliştirmede bildirimler yalnız günlüğe yazılır (`PUSH_PROVIDER=log`). `PUSH_PROVIDER=expo` Expo Push servisine gönderir. Cihazı kayıtlı olmayan kullanıcının bildirimi atlanmış olarak işaretlenir.
+- **Bildirimler** — Geliştirmede bildirimler yalnız günlüğe yazılır (`PUSH_PROVIDER=log`). `PUSH_PROVIDER=expo` Expo Push servisine gönderir. Cihazı kayıtlı olmayan kullanıcının bildirimi atlanmış olarak işaretlenir. Mobil uygulama cihaz anahtarını almak için Expo proje kimliğine (`EXPO_PUBLIC_EAS_PROJECT_ID`) ihtiyaç duyar. Tanımlı değilse bildirim kaydı atlanır, listeler uygulama açıkken yenilenmeye devam eder.
+- **Mobil gönderim** — Konum ve aktiviteler 10 saniyede bir REST ile toplu gönderilir, sahip tarafına WebSocket ile yayınlanır. Bağlantı kopunca uygulama yeniden bağlanır ve kaçırdığı olayları `after` ile ister.
 
 <a id="test"></a>
 
