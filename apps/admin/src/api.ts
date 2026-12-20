@@ -5,10 +5,10 @@ import type {
   ApplicationDecision,
   AuthResponse,
   WalkerStatus,
-} from "@pawwalk/contracts";
+} from "@patiyol/contracts";
 
 const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api/v1`;
-const STORAGE_KEY = "pawwalk-admin-session";
+const STORAGE_KEY = "patiyol-admin-session";
 
 export class ApiRequestError extends Error {
   constructor(

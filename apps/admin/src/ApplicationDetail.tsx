@@ -1,4 +1,4 @@
-import type { AdminApplication, ApplicationDecision } from "@pawwalk/contracts";
+import type { AdminApplication, ApplicationDecision } from "@patiyol/contracts";
 import { type FormEvent, useState } from "react";
 import { api } from "./api.ts";
 import { formatDate, formatTry, STATUS_LABEL, weekdayLabel } from "./format.ts";

@@ -1,4 +1,4 @@
-import type { AdminApplication, WalkerStatus } from "@pawwalk/contracts";
+import type { AdminApplication, WalkerStatus } from "@patiyol/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { ApplicationDetail } from "./ApplicationDetail.tsx";
 import { ApiRequestError, api } from "./api.ts";

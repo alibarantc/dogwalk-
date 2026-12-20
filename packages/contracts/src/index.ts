@@ -1,5 +1,5 @@
 /**
- * PawWalk API sözleşmesi: istek ve yanıt şemaları.
+ * Patiyol API sözleşmesi: istek ve yanıt şemaları.
  * Sunucu bu şemalarla doğrular, istemciler aynı tipleri kullanır.
  */
 import { z } from "zod";

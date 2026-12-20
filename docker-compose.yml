@@ -3,13 +3,13 @@ services:
   db:
     image: postgis/postgis:16-3.4
     environment:
-      POSTGRES_USER: pawwalk
-      POSTGRES_PASSWORD: pawwalk
-      POSTGRES_DB: pawwalk
+      POSTGRES_USER: patiyol
+      POSTGRES_PASSWORD: patiyol
+      POSTGRES_DB: patiyol
     ports:
       - "5432:5432"
     volumes:
-      - pawwalk-db:/var/lib/postgresql/data
+      - patiyol-db:/var/lib/postgresql/data
       - ./apps/api/db/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
 volumes:
-  pawwalk-db:
+  patiyol-db:

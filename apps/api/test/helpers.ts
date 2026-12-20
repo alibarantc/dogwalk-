@@ -1,4 +1,4 @@
-import type { AuthResponse, WalkerApplicationRequest } from "@pawwalk/contracts";
+import type { AuthResponse, WalkerApplicationRequest } from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
 import { DEFAULT_BOOKING_CONFIG } from "../src/config.ts";
@@ -6,7 +6,7 @@ import { createPool, type Db } from "../src/db.ts";
 import type { PaymentProvider } from "../src/lib/payments.ts";
 
 export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? "postgres://pawwalk:pawwalk@localhost:5432/pawwalk_test";
+  process.env.TEST_DATABASE_URL ?? "postgres://patiyol:patiyol@localhost:5432/patiyol_test";
 
 export interface TestContext {
   app: FastifyInstance;

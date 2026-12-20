@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "PawWalk",
-    "slug": "pawwalk",
+    "name": "Patiyol",
+    "slug": "patiyol",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.pawwalk.mobile"
+      "bundleIdentifier": "app.patiyol.mobile"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,12 +18,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.pawwalk.mobile"
+      "package": "app.patiyol.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "pawwalk",
+    "scheme": "patiyol",
     "plugins": ["expo-secure-store"]
   }
 }

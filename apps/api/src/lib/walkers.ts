@@ -1,4 +1,4 @@
-import type { AvailabilitySlot, WalkerProfile, WalkerStatus } from "@pawwalk/contracts";
+import type { AvailabilitySlot, WalkerProfile, WalkerStatus } from "@patiyol/contracts";
 import type { Db, Tx } from "../db.ts";
 
 export interface WalkerRow {

@@ -1,5 +1,5 @@
-import type { AuthResponse } from "@pawwalk/contracts";
-import { BRAND } from "@pawwalk/contracts/brand";
+import type { AuthResponse } from "@patiyol/contracts";
+import { BRAND } from "@patiyol/contracts/brand";
 import { useState } from "react";
 import { type Api, ApiRequestError } from "../api.ts";
 import { Button, Card, ErrorText, Field, Muted, Segmented, Title } from "../components/ui.tsx";

@@ -1,4 +1,4 @@
-import type { AuthResponse } from "@pawwalk/contracts";
+import type { AuthResponse } from "@patiyol/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApi } from "./api.ts";
 

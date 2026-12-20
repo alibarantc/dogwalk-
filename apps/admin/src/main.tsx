@@ -1,4 +1,4 @@
-import { BRAND } from "@pawwalk/contracts";
+import { BRAND } from "@patiyol/contracts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";

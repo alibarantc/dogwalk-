@@ -4,7 +4,7 @@ import {
   RefreshRequestSchema,
   RegisterRequestSchema,
   type Role,
-} from "@pawwalk/contracts";
+} from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { type Tx, withTransaction } from "../db.ts";
 import { conflict, parse, unauthorized } from "../lib/errors.ts";

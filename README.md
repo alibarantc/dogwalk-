@@ -1,6 +1,6 @@
-# 🐾 PawWalk · Köpek gezdirme pazaryeri
+# 🐾 Patiyol · Köpek gezdirme pazaryeri
 
-PawWalk, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
+Patiyol, köpek sahiplerinin yakınlarındaki onaylı gezdiricilerle yürüyüş planlayabileceği bir mobil pazaryeri projesidir. Sahip, belirli bir gezdiriciden randevu alabilir veya **Hemen Gezdir** ile o anda müsait kişilere ulaşabilir. Her iki yol da teslim alma, canlı takip, geri teslim ve değerlendirme adımlarında birleşir.
 
 > **Durum — Aşama 2 tamamlandı.** Hesaplar, köpek profilleri, gezdirici başvurusu ve yönetici kararı, yakındaki gezdirici araması ve planlı rezervasyon (teklif, simüle provizyon, kabul, ret, iptal, süre sonu) çalışıyor. Harita seçimi, Hemen Gezdir, canlı takip ve gerçek ödeme entegrasyonu henüz geliştirilmedi. Mobil uygulama henüz gerçek iOS ve Android cihazlarda denenmedi. Aşağıdaki akışlar, aksi belirtilmedikçe ilk sürümün hedeflerini anlatır. Güncel durum için [Geliştirmeye başlangıç](#baslangic) bölümüne bakın.
 
@@ -162,7 +162,7 @@ iyzico Pazaryeri modelinde her gezdirici bir **alt üye işyeri** olarak tanıml
 
 - Bireysel gezdirici için ad soyad, T.C. kimlik numarası, iletişim bilgileri, adres ve kendi adına kayıtlı IBAN gerekir. Şahıs şirketi veya şirket olarak çalışan gezdiriciden ayrıca vergi dairesi ve vergi numarası istenir.
 - Gezdiricinin elde ettiği gelirin vergilendirilmesi kendi sorumluluğundadır. Platform, kazanç dökümünü ve dönemsel özetleri sağlar. Platformun komisyon gelirine kesilecek fatura ayrıca planlanır.
-- Kimlik ve IBAN bilgileri sağlayıcıya iletilir, PawWalk sunucusunda yalnız sağlayıcı referansı ve gerekli son haneler saklanır.
+- Kimlik ve IBAN bilgileri sağlayıcıya iletilir, Patiyol sunucusunda yalnız sağlayıcı referansı ve gerekli son haneler saklanır.
 - Gerekli alanlar ve bireysel alt üye işyeri koşulları sağlayıcıyla doğrulanacak.
 
 ### 45 dakikalık örnek hesap
@@ -379,7 +379,7 @@ Gezdirici su, tuvalet, oyun, not ve fotoğraf ekleyebilir. Bunlar zaman çizelge
 
 ### KVKK uyumu
 
-PawWalk, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu olacaktır. Canlı konum, ev adresi, kimlik belgeleri, IBAN ve sohbetler kişisel veridir. Yayından önce aşağıdakiler tamamlanmalıdır.
+Patiyol, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu olacaktır. Canlı konum, ev adresi, kimlik belgeleri, IBAN ve sohbetler kişisel veridir. Yayından önce aşağıdakiler tamamlanmalıdır.
 
 | Konu | Yapılacak iş |
 | --- | --- |
@@ -442,16 +442,16 @@ docker compose up -d db          # PostgreSQL 16 + PostGIS, test veritabanı da 
 
 cp apps/api/.env.example apps/api/.env
 export $(grep -v '^#' apps/api/.env | xargs)
-pnpm --filter @pawwalk/api migrate
-pnpm --filter @pawwalk/api seed  # sentetik hesaplar, şifre: pawwalk-demo-123
-pnpm --filter @pawwalk/api dev   # http://localhost:3000
-pnpm --filter @pawwalk/admin dev # yönetim paneli: http://localhost:5173
+pnpm --filter @patiyol/api migrate
+pnpm --filter @patiyol/api seed  # sentetik hesaplar, şifre: patiyol-demo-123
+pnpm --filter @patiyol/api dev   # http://localhost:3000
+pnpm --filter @patiyol/admin dev # yönetim paneli: http://localhost:5173
 ```
 
 Mobil uygulama için [Expo Go](https://expo.dev/go) veya bir emülatör gerekir. Telefon API'ye bilgisayarın yerel ağ adresiyle ulaşır:
 
 ```bash
-EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 pnpm --filter @pawwalk/mobile start
+EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 pnpm --filter @patiyol/mobile start
 ```
 
 Android emülatöründe adres `http://10.0.2.2:3000`, iOS simülatöründe `http://localhost:3000` olur.
@@ -461,7 +461,7 @@ Panel geliştirmede `/api` isteklerini `http://localhost:3000` adresine yönlend
 Yönetici yetkisi uygulamadan verilemez. Kayıtlı bir hesaba sunucu tarafında verilir:
 
 ```bash
-pnpm --filter @pawwalk/api grant-admin kisi@example.com
+pnpm --filter @patiyol/api grant-admin kisi@example.com
 ```
 
 Kontroller:
@@ -470,10 +470,10 @@ Kontroller:
 pnpm lint        # Biome
 pnpm typecheck   # TypeScript
 pnpm test        # API: gerçek PostgreSQL üzerinde entegrasyon testleri, panel ve mobil: birim testleri
-pnpm --filter @pawwalk/mobile bundle:check  # Android JavaScript paketini derler
+pnpm --filter @patiyol/mobile bundle:check  # Android JavaScript paketini derler
 ```
 
-Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çalıştırmada sıfırlar. Varsayılan `postgres://pawwalk:pawwalk@localhost:5432/pawwalk_test` adresidir. Aynı kontroller her PR'da [GitHub Actions](.github/workflows/ci.yml) ile çalışır.
+Testler `TEST_DATABASE_URL` ile gösterilen veritabanının şemasını her çalıştırmada sıfırlar. Varsayılan `postgres://patiyol:patiyol@localhost:5432/patiyol_test` adresidir. Aynı kontroller her PR'da [GitHub Actions](.github/workflows/ci.yml) ile çalışır.
 
 ### Aşama 1 ilerlemesi
 
@@ -587,7 +587,7 @@ Planlı ve anlık yürüyüşlerin bekleme süreleri farklı olabileceği için 
 - **Sigorta ve sorumluluk** — Köpeğin kaçması, yaralanması veya üçüncü kişiye ya da başka bir hayvana zarar vermesi durumunda sorumluluğun sahip, gezdirici ve platform arasında nasıl paylaşılacağı. Platform genelinde bir sorumluluk sigortası mı yapılacağı yoksa gezdiriciden kendi sigortası mı isteneceği. Veteriner masraflarının kim tarafından ve hangi üst sınırla karşılanacağı. Bu kurallar kullanım koşullarına yazılmalı ve kayıtta onaylatılmalıdır.
 - **Gezdiricinin yasal durumu** — Bireysel alt üye işyeri kaydının pilot için yeterli olup olmadığı, gezdiricilere vergi yükümlülükleri konusunda nasıl bilgi verileceği ve komisyon faturalandırması.
 - **Veri yönetimi** — KVKK aydınlatma ve rıza metinleri, VERBİS kaydı, yurt dışına aktarım, rota, sohbet, belge ve fotoğrafların saklama süreleri, silme işlemleri ve yetkili erişim kayıtları.
-- **Ürün adı** — PawWalk çalışma adıdır ve değişecek. Uygulamalardaki ad [brand.ts](packages/contracts/src/brand.ts) içinde tek yerde tutulur. Ad kesinleşince bu dosya, `apps/mobile/app.json` (uygulama adı, paket kimlikleri), panelin `index.html` başlığı ve belgeler güncellenecek. Mağazaya yüklendikten sonra paket kimliği değiştirilemeyeceği için ad yayından önce kesinleşmeli.
+- **Ürün adı** — Ürün adı Patiyol olarak seçildi (önceki çalışma adı PawWalk). Uygulamalardaki ad [brand.ts](packages/contracts/src/brand.ts) içinde tek yerde tutulur. Yayından önce marka tescili ve alan adı uygunluğu kontrol edilecek. GitHub deposunun adı (`dogwalk-`) henüz değişmedi.
 - **Teknik seçimler** — Harita, bildirim ve dosya depolama sağlayıcıları ve mobil konum örnekleme aralığı.
 
 <a id="belgeler"></a>

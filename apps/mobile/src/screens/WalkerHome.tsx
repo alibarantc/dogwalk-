@@ -1,4 +1,4 @@
-import type { AvailabilitySlot, WalkerProfile } from "@pawwalk/contracts";
+import type { AvailabilitySlot, WalkerProfile } from "@patiyol/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { type Api, ApiRequestError } from "../api.ts";

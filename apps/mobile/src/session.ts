@@ -1,7 +1,7 @@
-import type { AuthResponse } from "@pawwalk/contracts";
+import type { AuthResponse } from "@patiyol/contracts";
 import * as SecureStore from "expo-secure-store";
 
-const KEY = "pawwalk.session";
+const KEY = "patiyol.session";
 
 // Oturum anahtarları cihazın güvenli deposunda (Keychain / Keystore) tutulur.
 export async function readSession(): Promise<AuthResponse | null> {

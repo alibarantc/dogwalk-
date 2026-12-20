@@ -23,16 +23,16 @@ export class TokenService {
       .setSubject(claims.sub)
       .setIssuedAt()
       .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
-      .setIssuer("pawwalk")
-      .setAudience("pawwalk-api")
+      .setIssuer("patiyol")
+      .setAudience("patiyol-api")
       .sign(this.key);
     return { token, expiresAt };
   }
 
   async verifyAccess(token: string): Promise<AccessClaims> {
     const { payload } = await jwtVerify(token, this.key, {
-      issuer: "pawwalk",
-      audience: "pawwalk-api",
+      issuer: "patiyol",
+      audience: "patiyol-api",
       algorithms: ["HS256"],
     });
     if (typeof payload.sub !== "string") throw new Error("sub eksik");

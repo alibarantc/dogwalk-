@@ -1,4 +1,4 @@
-import { type AuthResponse, BRAND } from "@pawwalk/contracts";
+import { type AuthResponse, BRAND } from "@patiyol/contracts";
 import { useState } from "react";
 import { ApplicationsPage } from "./ApplicationsPage.tsx";
 import { loadSession, saveSession } from "./api.ts";

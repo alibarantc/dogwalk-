@@ -1,4 +1,4 @@
-import type { Dog, NearbyWalker } from "@pawwalk/contracts";
+import type { Dog, NearbyWalker } from "@patiyol/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { type Api, ApiRequestError } from "../api.ts";

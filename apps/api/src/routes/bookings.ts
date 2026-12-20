@@ -3,7 +3,7 @@ import {
   type BookingStatus,
   CreateBookingRequestSchema,
   RejectBookingRequestSchema,
-} from "@pawwalk/contracts";
+} from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTransaction } from "../db.ts";
