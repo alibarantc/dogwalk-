@@ -65,7 +65,10 @@ export async function buildApp(opts: { db: Db; config: Config; logger?: boolean 
     return user;
   });
 
-  await app.register(cors, { origin: opts.config.corsOrigins.length ? opts.config.corsOrigins : false });
+  await app.register(cors, {
+    origin: opts.config.corsOrigins.length ? opts.config.corsOrigins : false,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+  });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {
