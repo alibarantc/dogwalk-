@@ -1,4 +1,4 @@
-import { CreateDogRequestSchema, type Dog } from "@pawwalk/contracts";
+import { CreateDogRequestSchema, type Dog } from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { forbidden, notFound, parse } from "../lib/errors.ts";

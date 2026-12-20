@@ -1,4 +1,4 @@
-import { type AuthResponse, BRAND } from "@pawwalk/contracts";
+import { type AuthResponse, BRAND } from "@patiyol/contracts";
 import { type FormEvent, useState } from "react";
 import { api } from "./api.ts";
 

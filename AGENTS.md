@@ -1,4 +1,4 @@
-# PawWalk geliştirme kuralları
+# Patiyol geliştirme kuralları
 
 - Önce [README](README.md) ve [yol haritasını](docs/ROADMAP.md) oku. Planlanan özellikleri çalışan işlevler olarak sunma.
 - Mobilde React Native, sunucuda Node.js ve veritabanında PostgreSQL kullan. İki kullanıcı modu aynı mobil uygulamada kalmalı. Yönetim paneli ayrı bir web istemcisidir.

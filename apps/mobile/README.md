@@ -1,4 +1,4 @@
-# PawWalk mobil
+# Patiyol mobil
 
 Expo SDK 58 ve React Native 0.88 ile yazılmış tek uygulama. Köpek sahibi ve gezdirici modları aynı hesapta. Kurulum için [ana README](../../README.md#baslangic).
 

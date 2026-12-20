@@ -1,4 +1,4 @@
-import { CreateQuoteRequestSchema, type Quote } from "@pawwalk/contracts";
+import { CreateQuoteRequestSchema, type Quote } from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { checkWalkerEligibility, ineligibleMessage } from "../lib/eligibility.ts";
 import { conflict, forbidden, notFound, parse } from "../lib/errors.ts";

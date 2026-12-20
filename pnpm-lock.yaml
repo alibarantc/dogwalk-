@@ -17,7 +17,7 @@ importers:
 
   apps/admin:
     dependencies:
-      '@pawwalk/contracts':
+      '@patiyol/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       react:
@@ -54,7 +54,7 @@ importers:
       '@fastify/cors':
         specifier: ^11.4.3
         version: 11.4.3
-      '@pawwalk/contracts':
+      '@patiyol/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       fastify:
@@ -85,7 +85,7 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@pawwalk/contracts':
+      '@patiyol/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       expo:

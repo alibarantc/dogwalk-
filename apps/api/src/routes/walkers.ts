@@ -3,7 +3,7 @@ import {
   type NearbyResponse,
   PutAvailabilityRequestSchema,
   WalkerApplicationRequestSchema,
-} from "@pawwalk/contracts";
+} from "@patiyol/contracts";
 import type { FastifyInstance } from "fastify";
 import { withTransaction } from "../db.ts";
 import { AVAILABILITY_SQL, BUSY_SQL } from "../lib/eligibility.ts";

@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus } from "@pawwalk/contracts";
+import type { Booking, BookingStatus } from "@patiyol/contracts";
 import type { FastifyBaseLogger } from "fastify";
 import type { Db, Tx } from "../db.ts";
 import type { PaymentProvider } from "./payments.ts";

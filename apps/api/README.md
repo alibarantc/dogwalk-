@@ -1,4 +1,4 @@
-# PawWalk API
+# Patiyol API
 
 Node.js (Fastify) ve PostgreSQL/PostGIS üzerinde çalışan API. Kurulum ve kurallar için [ana README](../../README.md#baslangic).
 

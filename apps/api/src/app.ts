@@ -1,5 +1,5 @@
 import cors from "@fastify/cors";
-import type { Role } from "@pawwalk/contracts";
+import type { Role } from "@patiyol/contracts";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";

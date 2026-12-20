@@ -1,5 +1,5 @@
 // Aşama 2: planlı rezervasyon. Kapanış gösterimi: çakışan ikinci rezervasyon engellenir.
-import type { AuthResponse } from "@pawwalk/contracts";
+import type { AuthResponse } from "@patiyol/contracts";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { expireInvitations } from "../src/lib/bookings.ts";
 import { SimulatedPaymentProvider } from "../src/lib/payments.ts";

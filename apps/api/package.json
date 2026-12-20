@@ -1,5 +1,5 @@
 {
-  "name": "@pawwalk/api",
+  "name": "@patiyol/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "@pawwalk/contracts": "workspace:*",
+    "@patiyol/contracts": "workspace:*",
     "fastify": "^5.12.10",
     "jose": "^6.3.1",
     "pg": "^8.23.1",

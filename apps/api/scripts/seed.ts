@@ -1,12 +1,12 @@
 // Yerel geliştirme için sentetik veri. Tüm hesaplar ve konumlar örnektir.
-// Şifre her hesap için: pawwalk-demo-123
+// Şifre her hesap için: patiyol-demo-123
 import { createPool, withTransaction } from "../src/db.ts";
 import { hashPassword } from "../src/lib/passwords.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL tanımlı değil");
 const db = createPool(url);
-const password = await hashPassword("pawwalk-demo-123");
+const password = await hashPassword("patiyol-demo-123");
 
 // Kadıköy çevresinde örnek merkezler.
 const walkers = [
@@ -88,7 +88,7 @@ try {
       }
     }
   });
-  console.log("Örnek veri yüklendi. Şifre: pawwalk-demo-123");
+  console.log("Örnek veri yüklendi. Şifre: patiyol-demo-123");
 } finally {
   await db.end();
 }

@@ -1,5 +1,5 @@
 // Yönetici yetkisi mobil istemciden verilemez. Yalnız sunucuya erişimi olan kişi bu betikle verir.
-// Kullanım: pnpm --filter @pawwalk/api grant-admin kisi@example.com
+// Kullanım: pnpm --filter @patiyol/api grant-admin kisi@example.com
 import { createPool } from "../src/db.ts";
 
 const email = process.argv[2];

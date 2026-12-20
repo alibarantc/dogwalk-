@@ -1,4 +1,4 @@
-import type { Booking } from "@pawwalk/contracts";
+import type { Booking } from "@patiyol/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import type { Api } from "../api.ts";

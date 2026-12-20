@@ -1,4 +1,4 @@
-import type { WalkerStatus } from "@pawwalk/contracts";
+import type { WalkerStatus } from "@patiyol/contracts";
 
 export const STATUS_LABEL: Record<WalkerStatus, string> = {
   pending: "Onay bekliyor",

@@ -12,7 +12,7 @@ import type {
   Quote,
   WalkerApplicationRequest,
   WalkerProfile,
-} from "@pawwalk/contracts";
+} from "@patiyol/contracts";
 
 export class ApiRequestError extends Error {
   constructor(

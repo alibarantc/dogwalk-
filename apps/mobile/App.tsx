@@ -1,4 +1,4 @@
-import type { AuthResponse } from "@pawwalk/contracts";
+import type { AuthResponse } from "@patiyol/contracts";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
