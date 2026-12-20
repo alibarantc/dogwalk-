@@ -7,3 +7,4 @@
 - Gerçek kimlik belgesi, koordinat, kart verisi veya erişim anahtarı commit etme. Testlerde sentetik kayıt ve ödeme sağlayıcısının test ortamını kullan.
 - İlgili projenin tanımlı test ve kod denetim komutlarını çalıştır. Doküman değişikliklerinde göreli bağlantıları kontrol et. Çalıştırılamayan kontrolleri belirt.
 - Kullanıcıya yönelik belgeleri Türkçe tut. Kurulum komutlarını yalnız doğruladıktan sonra ekle.
+- README tek kaynaktır. Bir kuralı değiştirirken önce README'yi, ardından docs/ altındaki ilgili özeti aynı commit'te güncelle.

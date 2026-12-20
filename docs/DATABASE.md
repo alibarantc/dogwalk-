@@ -9,14 +9,16 @@ erDiagram
   WALKERS ||--o{ AVAILABILITIES : defines
   DOGS ||--o{ BOOKINGS : joins
   WALKERS o|--o{ BOOKINGS : accepts
-  BOOKINGS ||--o{ INVITATIONS : sends
+  BOOKINGS ||--o{ INVITATIONS : creates
   WALKERS ||--o{ INVITATIONS : receives
   BOOKINGS ||--o{ EVENTS : records
   BOOKINGS ||--o{ MESSAGES : contains
   BOOKINGS ||--o{ REVIEWS : receives
   BOOKINGS ||--o{ PAYMENTS : tracks
-  WALKERS ||--o{ PAYOUTS : earns
   BOOKINGS ||--o{ CASES : opens
+  WALKERS ||--o{ PAYOUTS : earns
+  PAYOUTS ||--o{ PAYOUT_ITEMS : groups
+  BOOKINGS ||--o{ PAYOUT_ITEMS : contributes
 ```
 
 ## Alanlar ve kısıtlar
