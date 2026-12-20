@@ -140,6 +140,8 @@ export const WalkerProfileSchema = z.object({
   availability: z.array(AvailabilitySlotSchema),
   lastDecisionReason: z.string().nullable(),
   submittedAt: z.string(),
+  /** Hemen Gezdir davetleri için çevrimiçi olma süresinin sonu. Geçmişte veya null ise çevrimdışı. */
+  onlineUntil: z.string().nullable(),
 });
 export type WalkerProfile = z.infer<typeof WalkerProfileSchema>;
 
@@ -166,6 +168,15 @@ export const NearbyResponseSchema = z.object({
   walkers: z.array(NearbyWalkerSchema),
 });
 export type NearbyResponse = z.infer<typeof NearbyResponseSchema>;
+
+export const PresenceRequestSchema = z.object({ online: z.boolean() });
+export type PresenceRequest = z.infer<typeof PresenceRequestSchema>;
+
+export const PresenceResponseSchema = z.object({
+  online: z.boolean(),
+  onlineUntil: z.string().nullable(),
+});
+export type PresenceResponse = z.infer<typeof PresenceResponseSchema>;
 
 // ---------- Yönetim ----------
 
@@ -222,29 +233,49 @@ export const PriceSchema = z.object({
 });
 export type Price = z.infer<typeof PriceSchema>;
 
-export const CreateQuoteRequestSchema = z.object({
-  mode: z.literal("scheduled"),
+const MeetingFields = {
   dogId: z.uuid(),
-  walkerId: z.uuid(),
-  start: z.iso.datetime({ offset: true }),
   durationMinutes: z.number().int().min(15).max(240),
   meetingPoint: PointSchema,
   /** Kesin adres yalnız kabulden sonra atanan gezdiriciye gösterilir. */
   meetingAddress: z.string().trim().min(5).max(300),
+};
+
+export const CreateScheduledQuoteRequestSchema = z.object({
+  mode: z.literal("scheduled"),
+  walkerId: z.uuid(),
+  start: z.iso.datetime({ offset: true }),
+  ...MeetingFields,
 });
+
+/** Hemen Gezdir: başlangıç sunucuda belirlenir, gezdirici ilk geçerli kabulle atanır. */
+export const CreateInstantQuoteRequestSchema = z.object({
+  mode: z.literal("instant"),
+  ...MeetingFields,
+});
+
+export const CreateQuoteRequestSchema = z.discriminatedUnion("mode", [
+  CreateScheduledQuoteRequestSchema,
+  CreateInstantQuoteRequestSchema,
+]);
 export type CreateQuoteRequest = z.infer<typeof CreateQuoteRequestSchema>;
 
 export const QuoteSchema = z.object({
   id: z.string(),
-  mode: z.literal("scheduled"),
+  mode: z.enum(["scheduled", "instant"]),
   dogId: z.string(),
-  walkerId: z.string(),
+  /** Anlık teklifte null. */
+  walkerId: z.string().nullable(),
   start: z.string(),
   end: z.string(),
   durationMinutes: z.number().int(),
+  /** Planlıda gezdiricinin ücreti, anlıkta sahibin onaylayacağı ortak saatlik ücret. */
+  hourlyRateMinor: z.number().int(),
   price: PriceSchema,
   commissionBps: z.number().int(),
   walkerAmountMinor: z.number().int(),
+  /** Anlık teklifte davet gidecek aday sayısı (teklif anındaki). */
+  candidateCount: z.number().int().nullable(),
   expiresAt: z.string(),
 });
 export type Quote = z.infer<typeof QuoteSchema>;
@@ -254,7 +285,7 @@ export type Quote = z.infer<typeof QuoteSchema>;
  * pm_test_ok (provizyon başarılı), pm_test_declined (kart reddi → 402).
  */
 export const CreateBookingRequestSchema = z.object({
-  mode: z.literal("scheduled"),
+  mode: z.enum(["scheduled", "instant"]),
   dogId: z.uuid(),
   quoteId: z.uuid(),
   paymentMethodId: z.string().min(3).max(100),

@@ -8,6 +8,7 @@ import type {
   CreateQuoteRequest,
   Dog,
   NearbyResponse,
+  PresenceResponse,
   PutAvailabilityRequest,
   Quote,
   WalkerApplicationRequest,
@@ -100,6 +101,8 @@ export function createApi(baseUrl: string, store: SessionStore) {
       });
       return send<NearbyResponse>(`/walkers/nearby?${params.toString()}`);
     },
+    setPresence: (online: boolean) =>
+      send<PresenceResponse>("/walkers/me/presence", { method: "PUT", body: JSON.stringify({ online }) }),
     createQuote: (req: CreateQuoteRequest) => post<Quote>("/quotes", req),
     /** Aynı onay için tekrar denemede aynı anahtar gönderilmeli. */
     createBooking: (req: CreateBookingRequest, idempotencyKey: string) =>

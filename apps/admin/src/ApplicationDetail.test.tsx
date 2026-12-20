@@ -16,6 +16,7 @@ const base: AdminApplication = {
   availability: [{ weekday: 1, start: "09:00", end: "12:00" }],
   lastDecisionReason: null,
   submittedAt: "2027-01-01T10:00:00.000Z",
+  onlineUntil: null,
   applicant: { id: "u1", email: "ece@example.com", displayName: "Ece" },
   decisions: [],
 };

@@ -15,7 +15,7 @@ import {
   viewerRole,
   voidAuthorizations,
 } from "../lib/bookings.ts";
-import { checkWalkerEligibility, ineligibleMessage } from "../lib/eligibility.ts";
+import { checkWalkerEligibility, findInstantCandidates, ineligibleMessage } from "../lib/eligibility.ts";
 import { conflict, forbidden, HttpError, notFound, parse } from "../lib/errors.ts";
 import { withIdempotency } from "../lib/idempotency.ts";
 
@@ -27,14 +27,24 @@ interface PgError {
   constraint?: string;
 }
 
-export async function bookingRoutes(app: FastifyInstance) {
-  const loadBooking = async (bookingId: string) => {
-    const { rows } = await app.db.query<BookingRow>(`${BOOKING_SELECT} WHERE b.id = $1`, [bookingId]);
-    return rows[0];
-  };
+interface QuoteRow {
+  owner_id: string;
+  dog_id: string;
+  mode: "scheduled" | "instant";
+  amount_minor: number;
+  hourly_rate_minor: number;
+  start_at: Date;
+  end_at: Date;
+  lat: number;
+  lng: number;
+  used: boolean;
+  expired: boolean;
+}
 
+export async function bookingRoutes(app: FastifyInstance) {
   const viewFor = async (bookingId: string, userId: string) => {
-    const row = await loadBooking(bookingId);
+    const { rows } = await app.db.query<BookingRow>(`${BOOKING_SELECT} WHERE b.id = $2`, [userId, bookingId]);
+    const row = rows[0];
     if (!row) throw notFound();
     const role = viewerRole(row, userId);
     if (!role) throw forbidden();
@@ -59,15 +69,10 @@ export async function bookingRoutes(app: FastifyInstance) {
       typeof key === "string" ? key : undefined,
       body,
       async () => {
-        const { rows } = await app.db.query<{
-          owner_id: string;
-          dog_id: string;
-          mode: string;
-          amount_minor: number;
-          used: boolean;
-          expired: boolean;
-        }>(
-          `SELECT owner_id, dog_id, mode, amount_minor, used_at IS NOT NULL AS used, expires_at <= now() AS expired
+        const { rows } = await app.db.query<QuoteRow>(
+          `SELECT owner_id, dog_id, mode, amount_minor, hourly_rate_minor, start_at, end_at,
+                ST_Y(meeting_point::geometry) AS lat, ST_X(meeting_point::geometry) AS lng,
+                used_at IS NOT NULL AS used, expires_at <= now() AS expired
            FROM quotes WHERE id = $1`,
           [body.quoteId],
         );
@@ -78,6 +83,24 @@ export async function bookingRoutes(app: FastifyInstance) {
         }
         if (q.used) throw conflict("Bu teklifle zaten talep oluşturuldu");
         if (q.expired) throw conflict("Teklifin süresi doldu, yeni teklif alın");
+
+        // Hemen Gezdir: ortak ücreti kabul edebilecek, hâlâ çevrimiçi ve boşta adaylar provizyondan önce bulunur.
+        // Aday kalmadıysa karttan provizyon alınmaz.
+        let candidateIds: string[] = [];
+        if (q.mode === "instant") {
+          const candidates = await findInstantCandidates(app.db, {
+            lng: q.lng,
+            lat: q.lat,
+            start: q.start_at,
+            end: q.end_at,
+            excludeUserId: user.id,
+            limit: app.config.booking.instantMaxCandidates,
+            maxRateMinor: q.hourly_rate_minor,
+          });
+          if (!candidates.length)
+            throw conflict("Şu anda yakında çevrimiçi gezdirici kalmadı. Tekrar deneyin");
+          candidateIds = candidates.map((c) => c.id);
+        }
 
         // Sağlayıcı çağrısı veritabanı kilidi dışında yapılır.
         const auth = await app.payments.authorize({
@@ -117,12 +140,21 @@ export async function bookingRoutes(app: FastifyInstance) {
               [body.quoteId],
             );
             const id = ins.rows[0]!.id;
-            // Davet, yanıt süresi veya yürüyüş başlangıcı (hangisi önceyse) dolunca kapanır.
-            await tx.query(
-              `INSERT INTO invitations (booking_id, walker_id, expires_at)
-             SELECT $1, walker_id, LEAST(now() + make_interval(mins => $3), start_at) FROM quotes WHERE id = $2`,
-              [id, body.quoteId, app.config.booking.invitationTtlMinutes],
-            );
+            if (q.mode === "instant") {
+              // Yakındaki adaylara aynı koşullarla davet gider, ilk geçerli kabul kazanır.
+              await tx.query(
+                `INSERT INTO invitations (booking_id, walker_id, expires_at)
+               SELECT $1, unnest($2::uuid[]), now() + make_interval(mins => $3)`,
+                [id, candidateIds, app.config.booking.instantInvitationMinutes],
+              );
+            } else {
+              // Planlı davet, yanıt süresi veya yürüyüş başlangıcı (hangisi önceyse) dolunca kapanır.
+              await tx.query(
+                `INSERT INTO invitations (booking_id, walker_id, expires_at)
+               SELECT $1, walker_id, LEAST(now() + make_interval(mins => $3), start_at) FROM quotes WHERE id = $2`,
+                [id, body.quoteId, app.config.booking.invitationTtlMinutes],
+              );
+            }
             await tx.query(
               `INSERT INTO payments (booking_id, quote_id, provider, provider_ref, kind, status, amount_minor)
              VALUES ($1, $2, $3, $4, 'authorization', 'authorized', $5)`,
@@ -149,16 +181,18 @@ export async function bookingRoutes(app: FastifyInstance) {
     const where =
       role === "owner"
         ? "b.owner_id = $1"
-        : `w.user_id = $1 AND (b.walker_id IS NOT NULL
-             OR EXISTS (SELECT 1 FROM invitations i WHERE i.booking_id = b.id AND i.walker_id = w.id))`;
+        : `(b.walker_id IS NOT NULL AND w.user_id = $1)
+           OR (b.walker_id IS NULL AND EXISTS (
+                 SELECT 1 FROM invitations i JOIN walkers vw ON vw.id = i.walker_id
+                  WHERE i.booking_id = b.id AND vw.user_id = $1))`;
     const { rows } = await app.db.query<BookingRow>(
       `${BOOKING_SELECT} WHERE ${where} ORDER BY b.start_at DESC LIMIT 100`,
       [user.id],
     );
     return {
       bookings: rows.flatMap((r) => {
-        const r2 = viewerRole(r, user.id);
-        return r2 ? [toBooking(r, r2)] : [];
+        const role = viewerRole(r, user.id);
+        return role ? [toBooking(r, role)] : [];
       }),
     };
   });
@@ -170,6 +204,7 @@ export async function bookingRoutes(app: FastifyInstance) {
   });
 
   // Davetli gezdirici kabul eder. Kilit altında durum, davet, provizyon ve uygunluk yeniden denetlenir.
+  // Hemen Gezdir'de aynı rezervasyon satırı kilitlendiği için ilk geçerli kabul kazanır, diğerleri 409 alır.
   // Çakışan ikinci iş veritabanı dışlama kısıtıyla da engellenir.
   app.post("/:id/accept", async (req) => {
     const user = await app.authenticate(req);
@@ -182,12 +217,13 @@ export async function bookingRoutes(app: FastifyInstance) {
       await withTransaction(app.db, async (tx) => {
         const { rows } = await tx.query<{
           status: BookingStatus;
+          mode: "scheduled" | "instant";
           start_at: Date;
           end_at: Date;
           lat: number;
           lng: number;
         }>(
-          `SELECT status, start_at, end_at,
+          `SELECT status, mode, start_at, end_at,
                   ST_Y(meeting_point::geometry) AS lat, ST_X(meeting_point::geometry) AS lng
              FROM bookings WHERE id = $1 FOR UPDATE`,
           [id],
@@ -232,6 +268,7 @@ export async function bookingRoutes(app: FastifyInstance) {
           start: b.start_at,
           end: b.end_at,
           ignoreBookingId: id,
+          requireAvailability: b.mode === "scheduled",
         });
         if (reason) throw conflict(ineligibleMessage(reason));
 
@@ -264,14 +301,15 @@ export async function bookingRoutes(app: FastifyInstance) {
     return viewFor(id, user.id);
   });
 
-  // Planlı talepte davetli gezdiricinin reddi talebi kapatır ve provizyonu kaldırır.
+  // Planlı talepte ret talebi kapatır. Hemen Gezdir'de yalnız o davet kapanır, diğer adaylar yanıt verebilir.
+  // Açık davet kalmazsa talep süresi dolmuş sayılır. Talep kapanınca provizyon kaldırılır.
   app.post("/:id/reject", async (req) => {
     const user = await app.authenticate(req);
     const { id } = parse(IdParams, req.params);
     const { reason } = parse(RejectBookingRequestSchema, req.body ?? {});
     const walkerId = await myWalkerId(user.id);
     if (!walkerId) throw forbidden();
-    await withTransaction(app.db, async (tx) => {
+    const closed = await withTransaction(app.db, async (tx) => {
       const { rows } = await tx.query<{ status: BookingStatus; mode: string }>(
         "SELECT status, mode FROM bookings WHERE id = $1 FOR UPDATE",
         [id],
@@ -288,10 +326,24 @@ export async function bookingRoutes(app: FastifyInstance) {
       await tx.query("UPDATE invitations SET status = 'rejected', responded_at = now() WHERE id = $1", [
         inv.rows[0].id,
       ]);
-      await tx.query("UPDATE bookings SET status = 'Rejected', updated_at = now() WHERE id = $1", [id]);
-      await recordTransition(tx, id, "Pending", "Rejected", user.id, reason ?? null);
+      if (b.mode === "scheduled") {
+        await tx.query("UPDATE bookings SET status = 'Rejected', updated_at = now() WHERE id = $1", [id]);
+        await recordTransition(tx, id, "Pending", "Rejected", user.id, reason ?? null);
+        return true;
+      }
+      const open = await tx.query(
+        "SELECT 1 FROM invitations WHERE booking_id = $1 AND status = 'open' AND expires_at > now()",
+        [id],
+      );
+      if (open.rowCount) return false;
+      await tx.query("UPDATE invitations SET status = 'expired' WHERE booking_id = $1 AND status = 'open'", [
+        id,
+      ]);
+      await tx.query("UPDATE bookings SET status = 'Expired', updated_at = now() WHERE id = $1", [id]);
+      await recordTransition(tx, id, "Pending", "Expired", null, "Tüm adaylar reddetti");
+      return true;
     });
-    await voidAuthorizations(app.db, app.payments, [id], req.log);
+    if (closed) await voidAuthorizations(app.db, app.payments, [id], req.log);
     return viewFor(id, user.id);
   });
 

@@ -8,7 +8,8 @@ import { describeFields, formatRange, formatTry, newIdempotencyKey } from "../li
 export interface SearchContext {
   lat: number;
   lng: number;
-  start: string;
+  /** Hemen Gezdir'de null: başlangıcı sunucu belirler. */
+  start: string | null;
   durationMinutes: number;
 }
 
@@ -18,7 +19,10 @@ const TEST_CARDS = [
   { value: "pm_test_declined", label: "Reddedilen kart" },
 ] as const;
 
-/** Seçilen gezdirici için teklif alır, sahibin onayıyla talep gönderir. */
+/**
+ * Teklif alır, sahibin onayıyla talep gönderir.
+ * `walker` verilirse planlı talep, verilmezse Hemen Gezdir (yakındaki çevrimiçi adaylara davet).
+ */
 export function BookingFlow({
   api,
   walker,
@@ -27,7 +31,7 @@ export function BookingFlow({
   onClose,
 }: {
   api: Api;
-  walker: NearbyWalker;
+  walker: NearbyWalker | null;
   search: SearchContext;
   onDone: () => void;
   onClose: () => void;
@@ -58,16 +62,18 @@ export function BookingFlow({
     setBusy(true);
     setError(null);
     try {
+      const common = {
+        dogId,
+        durationMinutes: search.durationMinutes,
+        meetingPoint: { lat: search.lat, lng: search.lng },
+        meetingAddress: address.trim(),
+      };
       setQuote(
-        await api.createQuote({
-          mode: "scheduled",
-          dogId,
-          walkerId: walker.id,
-          start: search.start,
-          durationMinutes: search.durationMinutes,
-          meetingPoint: { lat: search.lat, lng: search.lng },
-          meetingAddress: address.trim(),
-        }),
+        await api.createQuote(
+          walker && search.start
+            ? { mode: "scheduled", walkerId: walker.id, start: search.start, ...common }
+            : { mode: "instant", ...common },
+        ),
       );
       setIdemKey(newIdempotencyKey());
     } catch (err) {
@@ -84,10 +90,7 @@ export function BookingFlow({
     setBusy(true);
     setError(null);
     try {
-      await api.createBooking(
-        { mode: "scheduled", dogId, quoteId: quote.id, paymentMethodId: card },
-        idemKey,
-      );
+      await api.createBooking({ mode: quote.mode, dogId, quoteId: quote.id, paymentMethodId: card }, idemKey);
       setCreated(true);
       onDone();
     } catch (err) {
@@ -103,8 +106,9 @@ export function BookingFlow({
       <Card>
         <Title>Talep gönderildi</Title>
         <Muted>
-          {walker.displayName} yanıt verene kadar tutar kartında bloke kalır. Reddedilir veya süre dolarsa
-          blokaj kaldırılır.
+          {walker
+            ? `${walker.displayName} yanıt verene kadar tutar kartında bloke kalır. Reddedilir veya süre dolarsa blokaj kaldırılır.`
+            : "Yakındaki çevrimiçi gezdiricilere davet gitti. İlk kabul eden atanır. Kimse kabul etmezse blokaj kaldırılır."}
         </Muted>
         <Button title="Tamam" onPress={onClose} />
       </Card>
@@ -113,12 +117,14 @@ export function BookingFlow({
 
   return (
     <Card>
-      <Title>{walker.displayName} ile yürüyüş</Title>
+      <Title>{walker ? `${walker.displayName} ile yürüyüş` : "Hemen Gezdir"}</Title>
       <Muted>
-        {formatRange(
-          search.start,
-          new Date(Date.parse(search.start) + search.durationMinutes * 60_000).toISOString(),
-        )}
+        {search.start
+          ? formatRange(
+              search.start,
+              new Date(Date.parse(search.start) + search.durationMinutes * 60_000).toISOString(),
+            )
+          : `${search.durationMinutes} dakika · gezdirici yaklaşık 30 dakika içinde gelir`}
       </Muted>
       {dogs?.length === 0 && <ErrorText>Talep açmak için önce bir köpek ekle.</ErrorText>}
       {dogs && dogs.length > 1 && (
@@ -147,6 +153,12 @@ export function BookingFlow({
             {new Date(quote.expiresAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
             'e kadar geçerli
           </Muted>
+          {quote.mode === "instant" && (
+            <Muted>
+              Ortak saatlik ücret {formatTry(quote.hourlyRateMinor)} · şu anda {quote.candidateCount ?? 0}{" "}
+              uygun gezdirici çevrimiçi
+            </Muted>
+          )}
           <Muted>Ödeme yöntemi (test ortamı)</Muted>
           <Segmented
             options={TEST_CARDS.map((c) => ({ value: c.value, label: c.label }))}

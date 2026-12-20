@@ -15,13 +15,14 @@ export interface WalkerRow {
   submitted_at: Date;
   availability: AvailabilitySlot[] | null;
   last_reason: string | null;
+  online_until: Date | null;
 }
 
 export const WALKER_SELECT = `
   SELECT w.id, w.user_id, w.status, w.bio, w.experience, w.hourly_rate_minor,
          ST_Y(w.service_center::geometry) AS service_lat,
          ST_X(w.service_center::geometry) AS service_lng,
-         w.service_radius_km, w.timezone, w.submitted_at,
+         w.service_radius_km, w.timezone, w.submitted_at, w.online_until,
          (SELECT json_agg(json_build_object(
                    'weekday', a.weekday,
                    'start', to_char(a.start_time, 'HH24:MI'),
@@ -46,6 +47,7 @@ export function toWalkerProfile(r: WalkerRow): WalkerProfile {
     availability: r.availability ?? [],
     lastDecisionReason: r.last_reason,
     submittedAt: r.submitted_at.toISOString(),
+    onlineUntil: r.online_until && r.online_until > new Date() ? r.online_until.toISOString() : null,
   };
 }
 
